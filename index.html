@@ -243,12 +243,13 @@ function route(){
   const fn=VIEWS[id]||VIEWS.accueil;
   renderNav(VIEWS[id]?id:'accueil');
   try{$('#locbar').innerHTML=locBar()}catch(e){}
+  const appEl=$('#app');if(meme&&appEl)appEl.style.minHeight=appEl.offsetHeight+'px'; // évite que la page « remonte » pendant le nouvel affichage
   const lock=MP_PREMIUM[id]&&!mpPrem();
   if(lock)$('#app').innerHTML=mpLock(MP_PREMIUM[id]);
   else if(id==='employeurs'&&!mpContenuOk){$('#app').innerHTML='<h1>Employeurs qui recrutent</h1><p class="muted">Chargement de la liste…</p>';mpChargerContenu().then(()=>{if((location.hash||'').startsWith('#employeurs'))route()});return}
   else $('#app').innerHTML=fn();
   if(!lock&&AFTER[id])AFTER[id]();
-  if(meme){document.querySelectorAll('#app details').forEach((d,i)=>{if(ouverts[i])d.open=true});window.scrollTo(0,posY)} // même page : on reste où l'on était
+  if(meme){document.querySelectorAll('#app details').forEach((d,i)=>{if(ouverts[i])d.open=true});window.scrollTo(0,posY);requestAnimationFrame(()=>window.scrollTo(0,posY));setTimeout(()=>{if(appEl)appEl.style.minHeight='';if(Math.abs(window.scrollY-posY)>40)window.scrollTo(0,posY)},350)} // même page : on reste où l'on était
   else window.scrollTo(0,0);
   routeDernier=id;
 }
@@ -1969,7 +1970,7 @@ VIEWS.bilan=()=>{const f=fiche(),xp=sortedXp(),c=cvGet(),a=q2Get();const codes=[
 
 /* --- Mobilité francophone pas à pas --- */
 const MF_ET=[
- ['Vérifier que vous êtes admissible',`Aucune condition de nationalité ni d'âge, et vous pouvez faire la demande depuis n'importe quel pays. Il faut : un <b>français oral (parler et écouter) au niveau NCLC 5</b> ou plus ; une <b>offre d'emploi pour un poste hors Québec</b> ; un métier de n'importe quelle catégorie TEER (0 à 5), <b>sauf l'agriculture primaire de TEER 4 et 5</b>.`,[['#mobfr-test','Faire le test d\'admissibilité ci-dessous'],[LINKS.mfElig,'Page officielle ↗']]],
+ ['Vérifier que vous êtes admissible',`Aucune condition de nationalité ni d'âge, et vous pouvez faire la demande depuis n'importe quel pays. Il faut : un <b>français oral (parler et écouter) au niveau NCLC 5</b> ou plus ; une <b>offre d'emploi pour un poste hors Québec</b> ; un métier de n'importe quelle catégorie TEER (0 à 5), <b>sauf l'agriculture primaire de TEER 4 et 5</b>.`,[['javascript:document.getElementById(\'mobfr-test\').scrollIntoView({behavior:\'smooth\'})','Faire le test d\'admissibilité ci-dessus'],[LINKS.mfElig,'Page officielle ↗']]],
  ['Prouver votre français',`La preuve la plus simple : les résultats <b>oral et écoute</b> du TEF Canada ou du TCF Canada (NCLC 5 ou plus). Une attestation d'études en français (relevé ou lettre officielle d'un collège ou d'une université) peut aussi servir. La lecture et l'écriture ne sont pas exigées pour ce permis.`,[['#langues','Où passer le test près de chez moi'],['#langues','M\'entraîner']]],
  ['Préparer un CV canadien et une lettre',`Format lettre (8,5 × 11), 1 à 2 pages, <b>sans photo, âge, état civil ni nationalité</b>. Des réalisations chiffrées plutôt qu'une liste de tâches, les mots-clés de l'offre, les références sur une feuille à part. Hors Québec, le CV est en général en anglais, sauf mention contraire. Dans la lettre, dites tout de suite que l'employeur n'a <b>pas besoin d'EIMT</b> pour vous embaucher (Mobilité francophone).`,[['#cv','Mon CV canadien'],['#lettre','Ma lettre de présentation'],['#importcv','Importer mon CV actuel']]],
  ['Trouver un employeur hors Québec',`Ciblez les offres ouvertes aux candidats étrangers, les communautés francophones (Nouveau-Brunswick, Ontario, Manitoba…) et les salons de recrutement francophones. Un CV par offre, adapté.`,[['#employeurs','Employeurs qui recrutent'],['#provinces','Provinces du Canada']]],
