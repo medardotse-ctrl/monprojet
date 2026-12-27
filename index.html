@@ -124,6 +124,7 @@ footer{max-width:1000px;margin:0 auto;padding:0 16px 40px;color:var(--muted);fon
 .cvblk{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:#fafbfc}
 @media(max-width:640px){.cvpaper{padding:.45in .4in;font-size:10.5pt}.cvpaper .row2{grid-template-columns:.95in 1fr}}
 @media print{header.top,nav.tabs,.btns,.btn,.noprint{display:none!important}body{background:#fff}.cvpaper{box-shadow:none;border:0;margin:0;max-width:none;padding:0}}
+.card.fait{border-color:var(--ok)}.card.fait h3,.card.fait label span{color:var(--ok)}
 .topact{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
 .comptebtn{font:inherit;font-weight:600;font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid #cfd3da;background:#fff;color:var(--ink);text-decoration:none;white-space:nowrap}
 .comptebtn.rond{width:34px;height:34px;padding:0;border-radius:50%;background:var(--ink);color:#fff;border-color:var(--ink);display:grid;place-items:center;font-size:15px}
@@ -223,7 +224,7 @@ const LINKS={
 
 /* ================== NAVIGATION ================== */
 const PAGES=[
-  ['accueil','Accueil'],['mesoptions','Mes options',1],['employeurs','Employeurs qui recrutent',1],['cv','Mon CV (tous pays)',1],['emploimonde','Emploi à l\'étranger',1],['langues','Tests de langue',1],['france','France pas à pas',1],['provinces','Provinces Canada'],['nouveautes','Nouveautés'],['bourses','Bourses'],['pays','Pays'],['orientation','Orientation Canada'],['programmes','Programmes'],
+  ['accueil','Accueil'],['mesoptions','Mes options',1],['mobfr','Mobilité francophone',1],['importcv','Importer mon CV',1],['employeurs','Employeurs qui recrutent',1],['cv','Mon CV (tous pays)',1],['emploimonde','Emploi à l\'étranger',1],['langues','Tests de langue',1],['france','France pas à pas',1],['provinces','Provinces Canada'],['nouveautes','Nouveautés'],['bourses','Bourses'],['pays','Pays'],['orientation','Orientation Canada'],['programmes','Programmes'],
   ['demarches','Démarches pas à pas',1],['profil','Ma fiche profil',1],['preuves','Preuves d\'expérience',1],['scg','Simulateur de points',1],['cnp','Mon code CNP',1],['route','Feuille de route'],
   ['carnet','Carnet'],['emploi','Emploi'],['candidatures','Mes candidatures',1],
   ['etudes','Études'],['evenements','Événements'],['guides','Guides'],
@@ -487,6 +488,8 @@ VIEWS.accueil=()=>{
     <p class="small" style="margin-top:6px">Feuille de route : ${p.done}/${p.total} étapes faites (${p.pct} %)</p>
   </div>
   <div class="grid g2" style="margin-bottom:12px">
+    <a class="tile" href="#importcv"><div class="ic">📥</div><b>Importer mon CV</b><span>Envoyez votre CV actuel : l'application remplit votre profil et vous dit ce que vous pouvez faire.</span></a>
+    <a class="tile" href="#mobfr"><div class="ic">🍁</div><b>Mobilité francophone pas à pas</b><span>Travailler au Canada hors Québec sans EIMT : admissibilité, test de français, employeur, demande.</span></a>
     <a class="tile" href="#mesoptions"><div class="ic">🧭</div><b>Mes options</b><span>Votre profil → les voies possibles dans chaque pays, avec les liens officiels.</span></a>
     <a class="tile" href="#employeurs"><div class="ic">🏢</div><b>Employeurs qui recrutent</b><span>${mpPrem()&&jobList().length?jobList().length+' offres ouvertes':'Plus de 150 offres ouvertes'} aux candidats étrangers, triées par code CNP. Mises à jour chaque semaine.${mpPrem()?'':' 🔒 Premium'}</span></a>
     <a class="tile" href="#cv"><div class="ic">📄</div><b>Mon CV pour chaque pays</b><span>Vos informations une seule fois : CV canadien, français, allemand, britannique, américain, espagnol…</span></a>
@@ -833,6 +836,7 @@ VIEWS.cv=()=>{const c=cvGet();const f=fiche();const dflt={nom:fullName(),courrie
 const P=c.pays||'ca';const RR=CV_RULES[P];
 return `<h1>Mon CV pour chaque pays</h1>
  <p class="lead">Remplissez vos informations une seule fois : l'application crée le CV au format du pays choisi (Canada, France, Allemagne, Royaume-Uni, États-Unis, Espagne, Suisse…).</p>
+ <div class="note ok noprint" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>Vous avez déjà un CV ? Importez-le : l'application remplit tout pour vous.</span><a class="btn sm red" href="#importcv">📥 Importer mon CV</a></div>
  <div class="filters">${Object.entries(CV_RULES).map(([k,r])=>`<button class="chip ${P===k?'on':''}" onclick="cvSet('pays','${k}');route()">${r.ic} ${r.n}</button>`).join('')}</div>
  <div class="note info"><b>Règles du CV – ${RR.n} :</b><ul class="dots">${RR.r.map(x=>`<li>${x}</li>`).join('')}</ul>${P==='eu'?'<a href="https://europass.europa.eu/fr" target="_blank" rel="noopener">Ouvrir Europass ↗</a>':''}</div>
  <div class="note info" style="${P==='ca'?'':'display:none'}"><b>Règles du CV canadien :</b> pas de photo, pas d'âge ni de date de naissance, pas de nationalité, pas d'état civil, pas de numéro d'assurance sociale. Expériences de la plus récente à la plus ancienne. Diplômes écrits en toutes lettres. Uniquement des informations vraies.</div>
@@ -856,7 +860,9 @@ return `<h1>Mon CV pour chaque pays</h1>
  ${cvBlock('perf','6. Perfectionnement (facultatif)','Formations courtes, certificats, cours de langue.')}
  ${cvBlock('benev','7. Activités bénévoles (facultatif)','Très appréciées par les employeurs canadiens.')}
  <div class="card"><h3>8. Associations et engagement (facultatif)</h3><textarea rows="2" oninput="cvSet('assoc',this.value)" placeholder="Une par ligne">${v('assoc')}</textarea></div>
- <div class="btns noprint"><button class="btn red" onclick="cvRender()">Créer mon CV</button></div>
+ ${refsCard()}
+ ${mcCard()}
+ <div class="btns noprint"><button class="btn red" onclick="cvRender()">Créer mon CV</button><a class="btn ghost" href="#lettre">Ma lettre de présentation</a></div>
  <div id="cvOut"></div>`};
 function cvRender(){if((cvGet().pays||'ca')!=='ca')return cvRenderIntl();const c0=cvGet();const f=fiche();const c={...c0,nom:c0.nom||fullName(),courriel:c0.courriel||f.courriel,tel:c0.tel||f.tel,ville:c0.ville||f.resid};const e=esc;const L=t=>(t||'').split(/\n+/).map(x=>x.trim().replace(/^[-•]\s*/,'')).filter(Boolean);
  const Y=d=>(d||'').slice(0,4);const yr=x=>!x.deb?'':(x.fin?(Y(x.deb)===Y(x.fin)?Y(x.deb):Y(x.deb)+'-'+Y(x.fin)):Y(x.deb)+'-aujourd\'hui');
@@ -1560,7 +1566,7 @@ const CVH={fr:{doc:'Curriculum vitae',prof:'Profil',xp:'Expérience professionne
  de:{doc:'Lebenslauf',prof:'Profil',xp:'Berufserfahrung',fo:'Ausbildung',pe:'Weiterbildung',la:'Sprachkenntnisse',lo:'EDV-Kenntnisse',co:'Kompetenzen',be:'Ehrenamt',as:'Mitgliedschaften',it:'Interessen',pers:'Persönliche Daten',nais:'Geburtsdatum/-ort',nat:'Staatsangehörigkeit',today:'heute'},
  es:{doc:'Currículum Vitae',prof:'Perfil profesional',xp:'Experiencia profesional',fo:'Formación académica',pe:'Formación complementaria',la:'Idiomas',lo:'Informática',co:'Competencias',be:'Voluntariado',as:'Asociaciones',it:'Intereses',pers:'Datos personales',nais:'Fecha de nacimiento',nat:'Nacionalidad',today:'actualidad'}};
 const CV_RULES={
- ca:{n:'Canada',ic:'🇨🇦',lang:'fr',r:['Modèle officiel Québec.ca : une colonne, 2 pages maximum','Pas de photo, d\'âge, de nationalité, d\'état civil ni de NAS']},
+ ca:{n:'Canada',ic:'🇨🇦',lang:'fr',r:['Format lettre (8,5 × 11), une colonne, 1 à 2 pages, sans fond coloré (lisible par les logiciels de tri)','Pas de photo, d\'âge, de nationalité, d\'état civil, d\'enfants ni de NAS','Des réalisations avec des chiffres plutôt qu\'une liste de tâches, et des verbes d\'action (géré, formé, augmenté, réduit…)','Diplômes en toutes lettres, avec l\'équivalent canadien entre parenthèses si vous le connaissez ; présentez en quelques mots les entreprises inconnues au Canada','Un CV par offre, avec les mots-clés de l\'offre ; références sur une feuille à part','Dans la langue de l\'offre : en général français au Québec, anglais ailleurs']},
  fr:{n:'France',ic:'🇫🇷',lang:'fr',photo:1,nais:1,r:['1 page (2 si longue expérience), titre du poste visé et court profil en haut','Photo facultative mais courante ; âge et situation familiale facultatifs','Expériences de la plus récente à la plus ancienne']},
  be:{n:'Belgique',ic:'🇧🇪',lang:'fr',photo:1,nais:1,r:['1 à 2 pages, format proche de la France','Photo et date de naissance facultatives','En Flandre, préparez une version en néerlandais ou en anglais']},
  lu:{n:'Luxembourg',ic:'🇱🇺',lang:'fr',photo:1,nais:1,nat:1,r:['1 à 2 pages en français, allemand ou anglais selon l\'offre','Indiquez vos langues avec précision (atout majeur)','Mentionnez la reconnaissance de votre diplôme si elle est faite']},
@@ -1786,9 +1792,240 @@ function centresFor(res){const iso3=cIso3(res);const L=[];const t=TCF_C[res];
  L.push(['PTE Core','Centres Pearson : choisissez votre pays lors de la réservation.','https://www.pearsonpte.com/']);
  return L}
 
+/* ---------- IMPORT D'UN CV, MOBILITÉ FRANCOPHONE PAS À PAS, LETTRE ET RÉFÉRENCES ---------- */
+const IMP_LIBS={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',docx:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'};
+function impLoad(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('chargement'));document.head.appendChild(s)})}
+async function impTexte(file){
+  const n=(file.name||'').toLowerCase();
+  if(n.endsWith('.pdf')||file.type==='application/pdf'){
+    await impLoad(IMP_LIBS.pdf);pdfjsLib.GlobalWorkerOptions.workerSrc=IMP_LIBS.pdfw;
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out=[];
+    for(let p=1;p<=Math.min(pdf.numPages,6);p++){const tc=await (await pdf.getPage(p)).getTextContent();const L={};
+      tc.items.forEach(it=>{if(!it.str.trim())return;const y=Math.round(it.transform[5]/3)*3;(L[y]=L[y]||[]).push([it.transform[4],it.str])});
+      Object.keys(L).map(Number).sort((a,b)=>b-a).forEach(y=>out.push(L[y].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim()))}
+    return out.join('\n');
+  }
+  if(n.endsWith('.docx')){await impLoad(IMP_LIBS.docx);return (await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value}
+  if(n.endsWith('.doc'))throw new Error('Ancien format Word (.doc) : enregistrez-le en .docx ou en PDF, ou collez le texte.');
+  return await file.text();
+}
+
+/* --- analyse du texte --- */
+const IMP_MOIS={janv:1,jan:1,janvier:1,january:1,fevr:2,fev:2,fevrier:2,feb:2,february:2,mars:3,mar:3,march:3,avr:4,avril:4,apr:4,april:4,mai:5,may:5,juin:6,jun:6,june:6,juil:7,juillet:7,jul:7,july:7,aout:8,aug:8,august:8,sept:9,sep:9,septembre:9,september:9,oct:10,octobre:10,october:10,nov:11,novembre:11,november:11,dec:12,decembre:12,december:12};
+const IMP_SEC=[['xp',/^(exp[ée]riences?( professionnelles?| de travail)?|parcours professionnel|emplois?|work experience|professional experience|experience|employment( history)?)\b/i],
+ ['form',/^(formations?( acad[ée]miques?)?|[ée]tudes|dipl[ôo]mes?( et formations?)?|cursus|education|academic background)\b/i],
+ ['comp',/^(comp[ée]tences( cl[ée]s| professionnelles| techniques)?|savoir[- ]faire|aptitudes|qualifications|skills|key skills)\b/i],
+ ['lang',/^(langues?( parl[ée]es)?|languages?)\b/i],
+ ['logi',/^(informatique|logiciels|outils( informatiques)?|comp[ée]tences informatiques|computer skills|software)\b/i],
+ ['benev',/^(b[ée]n[ée]volat|activit[ée]s b[ée]n[ée]voles|engagements?( associatifs?)?|vie associative|volunteer(ing)?)\b/i],
+ ['profil',/^(profil( professionnel)?|r[ée]sum[ée]|objectif|[àa] propos|summary|profile|about me)\b/i],
+ ['autre',/^(centres? d'int[ée]r[êe]ts?|loisirs|hobbies|interests|r[ée]f[ée]rences|references|certifications?|publications?|projets?)\b/i]];
+const impN=s=>norm(s||'').replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim();
+const impD=s=>norm(s||'').replace(/[–—]/g,'-').replace(/[^a-z0-9'\/.\- ]/g,' ').replace(/\s+/g,' ').trim();
+function impDate(s){s=impD(s);let m=/(\d{1,2})\s*[\/.-]\s*((?:19|20)\d{2})/.exec(s);if(m)return {y:+m[2],m:+m[1]};
+  m=new RegExp('\\b('+Object.keys(IMP_MOIS).join('|')+')\\w*\\.?\\s*((?:19|20)\\d{2})').exec(s);if(m)return {y:+m[2],m:IMP_MOIS[m[1]]};
+  m=/\b((?:19|20)\d{2})\b/.exec(s);if(m)return {y:+m[1],m:0};return null}
+const IMP_FIN=/(aujourd'?hui|a ce jour|ce jour|present|actuel|actuellement|en cours|now|current|today)/;
+function impPlage(line){
+  const s=impD(line);const tok='(?:(?:\\d{1,2}\\s*[\\/.-]\\s*)?(?:[a-z]{3,9}\\.?\\s*)?(?:19|20)\\d{2})';
+  const re=new RegExp('('+tok+')\\s*(?:-|–|—|a|au|to|jusqu\'?a|\\/)\\s*('+tok+'|aujourd\'?hui|a ce jour|ce jour|present|actuel|actuellement|en cours|now|current|today)');
+  let m=re.exec(s);
+  if(m){const d=impDate(m[1]);const f=IMP_FIN.test(m[2])?null:impDate(m[2]);if(d)return {d,f,fin:IMP_FIN.test(m[2]),raw:m[0]}}
+  m=new RegExp('(?:depuis|since)\\s*('+tok+')').exec(s);if(m){const d=impDate(m[1]);if(d)return {d,f:null,fin:true,raw:m[0]}}
+  return null}
+const impYM=d=>d?d.y+'-'+String(d.m||1).padStart(2,'0'):'';
+function impSections(lines){const S={tete:[]};let cur='tete';
+  lines.forEach(l=>{const t=l.replace(/[:•▪►\-–_|]+\s*$/,'').trim();const court=t.length<=45&&!/[.;]$/.test(t);let hit=null;
+    if(court)for(const [k,re] of IMP_SEC){if(re.test(impN(t).replace(/^\d+\s*/,''))||re.test(t)){hit=k;break}}
+    if(hit){cur=hit;S[cur]=S[cur]||[];const reste=l.slice(l.indexOf(':')+1).trim();if(l.includes(':')&&reste.length>2)S[cur].push(reste)}else (S[cur]=S[cur]||[]).push(l)});
+  return S}
+const impPuce=l=>/^\s*[•▪►●◦\-–*·✓✔]\s*/.test(l);
+const impSansPuce=l=>l.replace(/^\s*[•▪►●◦\-–*·✓✔]\s*/,'').trim();
+function impBlocs(lines){/* découpe une section en entrées autour des lignes de dates */
+  const E=[];let cur=null;
+  lines.forEach(l=>{const y1=/^\s*((?:19|20)\d{2})\b(?!\s*[-–—\/])/.exec(l);const p=impPlage(l)||(y1?{d:{y:+y1[1],m:0},f:null,fin:false,raw:y1[1]}:null);
+    if(p){cur={p,lignes:[]};E.push(cur);const reste=l.replace(new RegExp(p.raw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'').replace(/^[\s,:|–-]+|[\s,:|–-]+$/g,'');
+      const r2=impD(l)===p.raw?'':l.replace(/(\d{1,2}\s*[\/.-]\s*)?([A-Za-zéûôÀ-ÿ]{3,9}\.?\s*)?(19|20)\d{2}\s*(-|–|—|à|au|to|\/)\s*((\d{1,2}\s*[\/.-]\s*)?([A-Za-zéûôÀ-ÿ]{3,9}\.?\s*)?(19|20)\d{2}|aujourd'?hui|à ce jour|ce jour|présent|present|actuel|en cours|now|current)/i,'').replace(/^(depuis|since)\s*\S+\s*\d{4}/i,'').replace(/^[\s,:|–-]+|[\s,:|–-]+$/g,'');
+      if(r2.length>2)cur.lignes.push(r2)}
+    else if(cur)cur.lignes.push(l);else{cur={p:null,lignes:[l]};E.push(cur)}});
+  return E.filter(e=>e.lignes.some(x=>x.trim()))}
+function impCoupe(t){const p=t.split(/\s+[–—|@]\s+|\s+-\s+|\s*,\s+(?=[A-ZÀ-Ý])|\s+chez\s+|\s+at\s+/);return p.map(x=>x.trim()).filter(Boolean)}
+function impAnalyse(txt){
+  const brut=txt.replace(/\r/g,'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const tout=brut.join('\n');const R={xp:[],form:[],benev:[],comp:[],langues:'',logiciels:'',profil:''};
+  R.courriel=(tout.match(/[\w.+-]+@[\w-]+\.[\w.-]+/)||[''])[0];
+  R.tel=((tout.match(/(\+|00)\d[\d\s().-]{7,}\d/)||tout.match(/\b0\d([\s.-]?\d{2}){4}\b/)||[''])[0]).trim();
+  R.linkedin=(tout.match(/(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/[^\s,;]+/i)||[''])[0];
+  const dn=/(n[ée]e?\s+le|date de naissance|born( on)?)\s*:?\s*(\d{1,2}[\/.\s-]+(\d{1,2}|[a-zéû]+)[\/.\s-]+(19|20)\d{2})/i.exec(tout);
+  if(dn){const s=impN(dn[3]);let m=/(\d{1,2})\s*[\/. -]\s*(\d{1,2})\s*[\/. -]\s*((?:19|20)\d{2})/.exec(dn[3]);let j,mo,a;
+    if(m){j=+m[1];mo=+m[2];a=+m[3]}else{m=/(\d{1,2})\s+([a-z]+)\s+((?:19|20)\d{2})/.exec(s);if(m){j=+m[1];mo=IMP_MOIS[m[2].slice(0,4)]||IMP_MOIS[m[2]]||IMP_MOIS[m[2].slice(0,3)];a=+m[3]}}
+    if(a&&mo&&j)R.naiss=a+'-'+String(mo).padStart(2,'0')+'-'+String(j).padStart(2,'0')}
+  const na=/nationalit[ée]\s*:?\s*([A-Za-zÀ-ÿ-]+)/i.exec(tout);if(na)R.natio=na[1];
+  const S=impSections(brut);
+  /* nom : première ligne courte sans chiffre ni @ dans l'en-tête */
+  const tete=(S.tete||[]).slice(0,8);const cand=tete.find(l=>!/[@\d]/.test(l)&&l.split(' ').length>=2&&l.split(' ').length<=5&&l.length<45&&!/(curriculum|cv|r[ée]sum[ée])/i.test(l));
+  if(cand){const w=cand.split(' ');const maj=w.filter(x=>x.length>1&&x===x.toUpperCase());if(maj.length&&maj.length<w.length){R.nom=maj.join(' ');R.prenoms=w.filter(x=>!(x.length>1&&x===x.toUpperCase())).join(' ')}else{R.prenoms=w.slice(0,-1).join(' ');R.nom=w.slice(-1).join(' ')}
+    const i=tete.indexOf(cand);const t2=tete[i+1];if(t2&&!/[@\d]/.test(t2)&&t2.length<70)R.titre=t2}
+  const adr=(S.tete||[]).find(l=>/\b\d{4,5}\b/.test(l)&&/[A-Za-z]/.test(l)&&!/[@+]/.test(l)&&!/(19|20)\d{2}\s*[-–]/.test(l));if(adr)R.adresse=adr.replace(/^(adresse|address)\s*:?\s*/i,'');
+  /* pays de résidence : dernier pays cité dans l'en-tête */
+  try{const h=impN((S.tete||[]).join(' '));const pc=COUNTRIES.filter(c=>c[0]!=='XX'&&new RegExp('\\b'+impN(c[2])+'\\b').test(h));if(pc.length)R.residIso=pc[pc.length-1][0]}catch(e){}
+  /* expériences */
+  impBlocs(S.xp||[]).forEach(b=>{const tx=b.lignes.filter(l=>!impPuce(l));const pu=b.lignes.filter(impPuce).map(impSansPuce);
+    const p1=impCoupe(tx[0]||'');let poste=p1[0]||'',emp=p1[1]||'';let i=1;if(!emp&&tx[1]&&tx[1].length<80){emp=impCoupe(tx[1])[0];i=2}
+    const reste=tx.slice(i).filter(l=>l.length>25);let lieu='';const lp=p1.slice(2).join(', ')||(impCoupe(tx[1]||'').slice(1).join(', '));if(lp&&lp.length<50)lieu=lp;
+    R.xp.push({poste,emp,lieu,deb:impYM(b.p&&b.p.d),fin:b.p&&b.p.f?impYM(b.p.f):'',enCours:!!(b.p&&b.p.fin),taches:pu.concat(reste).slice(0,8).join('\n')})});
+  /* formation */
+  impBlocs(S.form||[]).forEach(b=>{const tx=b.lignes.map(impSansPuce);const p1=impCoupe(tx[0]||'');
+    R.form.push({diplome:(p1[0]||'').replace(/^(19|20)\d{2}\s+/,''),etab:p1[1]||impCoupe(tx[1]||'')[0]||'',lieu:p1.slice(2).join(', '),annees:b.p?(b.p.d.y+(b.p.f&&b.p.f.y!==b.p.d.y?'-'+b.p.f.y:b.p.fin?'-aujourd\'hui':'')):''})});
+  impBlocs(S.benev||[]).forEach(b=>R.benev.push({annees:b.p?(b.p.d.y+(b.p.f?'-'+b.p.f.y:'')):'',texte:b.lignes.map(impSansPuce).join(' – ')}));
+  R.comp=(S.comp||[]).map(impSansPuce).flatMap(l=>l.length>90?[l]:l.split(/\s*[;•▪]\s*/)).map(x=>x.trim()).filter(x=>x.length>2).slice(0,15);
+  R.langues=(S.lang||[]).map(impSansPuce).join(', ').replace(/\s*,\s*,/g,',');
+  R.logiciels=(S.logi||[]).map(impSansPuce).join(', ');
+  R.profil=(S.profil||[]).join(' ').slice(0,600);
+  if(!R.logiciels){const lg=(tout.match(/\b(Word|Excel|PowerPoint|Outlook|Access|Photoshop|AutoCAD|SAP|Sage|Canva|Python|SQL|WordPress)\b/g)||[]);R.logiciels=[...new Set(lg)].join(', ')}
+  return R}
+
+/* --- correspondances vers « Mes options » --- */
+function impNiveaux(R){const L=impN(R.langues+' '+R.profil);const niv=lang=>{const m=new RegExp(lang+'[^,;]{0,40}').exec(L);if(!m)return'';const t=m[0];
+    if(/(maternel|natif|native|courant|fluent|bilingue|c1|c2|excellent|tres bon)/.test(t))return'fort';if(/(intermediaire|b1|b2|bon|good|professionnel)/.test(t))return'moyen';if(/(notions|debutant|a1|a2|basic|scolaire)/.test(t))return'faible';return'moyen'};
+  const fr=niv('(francais|french)')||(/[éèàç]/.test(R.profil+R.xp.map(x=>x.taches).join(''))?'fort':'');const en=niv('(anglais|english)');const es=niv('(espagnol|spanish)');
+  const D=impN(R.form.map(f=>f.diplome).join(' '));
+  const dip=/(doctorat|phd|master|mastere|mba|bac\s*\+\s*5|ingenieur|dess|dea|msc)/.test(D)?'master':/(licence|bachelor|bac\s*\+\s*3|bsc)/.test(D)?'lic':/(bts|dut|cap|bep|dec|formation professionnelle|technicien|bac\s*\+\s*2)/.test(D)?'court':/(bac|baccalaureat|secondaire|high school)/.test(D)?'sec':'';
+  let mois=0;R.xp.forEach(x=>{if(!x.deb)return;const a=x.deb.split('-').map(Number);const f=x.fin?x.fin.split('-').map(Number):x.enCours?[new Date().getFullYear(),new Date().getMonth()+1]:a;mois+=Math.max(1,(f[0]-a[0])*12+(f[1]-a[1])+1)});
+  const ans=mois/12;return {fr,en,es:es==='fort'?'bon':es==='moyen'?'bon':es==='faible'?'deb':'',dip,exp:!R.xp.length?'':ans<1?'0':ans<3?'1':'3',ans:Math.round(ans*10)/10}}
+
+let IMP=null;
+VIEWS.importcv=()=>{
+  if(!IMP)return `<h1>Importer mon CV</h1><p class="lead">Envoyez votre CV actuel : l'application lit vos informations, remplit votre fiche profil, votre CV canadien et « Mes options », puis vous dit ce que votre profil permet.</p>
+  <div class="card"><h3>1. Votre CV</h3><p class="small muted">PDF (non scanné), Word (.docx) ou texte. Le fichier est lu sur votre appareil : il n'est envoyé nulle part.</p>
+   <input type="file" id="impFile" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+   <p class="small muted" style="margin:12px 0 4px">… ou collez le texte de votre CV :</p><textarea id="impTxt" rows="6" placeholder="Copiez-collez ici le contenu de votre CV"></textarea>
+   <div class="btns"><button class="btn red mpgo" onclick="impLancer()">Analyser mon CV</button></div></div>
+  <div class="note info">Un CV scanné (photo ou image) ne peut pas être lu : utilisez la version Word ou PDF d'origine, ou collez le texte.</div>`;
+  const R=IMP.R,N=IMP.N;const inp=(k,lab,ph)=>`<label>${lab}</label><input value="${esc(R[k]||'')}" oninput="IMP.R['${k}']=this.value" placeholder="${ph||''}">`;
+  return `<h1>Vérifiez ce que j'ai lu</h1><p class="lead">Corrigez si besoin, puis appliquez : tout sera rempli dans l'application. Rien n'est enregistré avant votre clic.</p>
+  <div class="card"><h3>Identité et coordonnées</h3><div class="row"><div>${inp('prenoms','Prénom(s)')}</div><div>${inp('nom','Nom de famille')}</div></div>
+   <div class="row"><div>${inp('courriel','Courriel')}</div><div>${inp('tel','Téléphone')}</div></div>${inp('adresse','Adresse')}
+   <div class="row"><div>${inp('naiss','Date de naissance (AAAA-MM-JJ)','facultatif')}</div><div>${inp('natio','Nationalité','facultatif')}</div></div>${inp('linkedin','LinkedIn')}
+   <p class="small muted">Ces informations personnelles restent dans votre fiche profil ; elles ne sont jamais mises sur le CV canadien.</p></div>
+  <div class="card"><h3>Expériences (${R.xp.length})</h3>${R.xp.map((x,i)=>`<div class="cvblk"><div class="row"><div><label>Poste</label><input value="${esc(x.poste)}" oninput="IMP.R.xp[${i}].poste=this.value"></div><div><label>Employeur</label><input value="${esc(x.emp)}" oninput="IMP.R.xp[${i}].emp=this.value"></div></div>
+     <div class="row"><div><label>Début</label><input type="month" value="${esc(x.deb)}" oninput="IMP.R.xp[${i}].deb=this.value"></div><div><label>Fin (vide si en cours)</label><input type="month" value="${esc(x.fin)}" oninput="IMP.R.xp[${i}].fin=this.value"></div></div>
+     <label>Lieu (ville, pays)</label><input value="${esc(x.lieu)}" oninput="IMP.R.xp[${i}].lieu=this.value"><label>Tâches et réalisations (une par ligne)</label><textarea rows="4" oninput="IMP.R.xp[${i}].taches=this.value">${esc(x.taches)}</textarea>
+     <div class="btns"><button class="btn sm ghost" onclick="IMP.R.xp.splice(${i},1);route()">Retirer</button></div></div>`).join('')||'<p class="empty">Aucune expérience reconnue : vous pourrez les ajouter dans votre fiche profil.</p>'}</div>
+  <div class="card"><h3>Formation (${R.form.length})</h3>${R.form.map((x,i)=>`<div class="cvblk"><label>Diplôme (en toutes lettres)</label><input value="${esc(x.diplome)}" oninput="IMP.R.form[${i}].diplome=this.value"><div class="row"><div><label>Établissement</label><input value="${esc(x.etab)}" oninput="IMP.R.form[${i}].etab=this.value"></div><div><label>Années</label><input value="${esc(x.annees)}" oninput="IMP.R.form[${i}].annees=this.value"></div></div><div class="btns"><button class="btn sm ghost" onclick="IMP.R.form.splice(${i},1);route()">Retirer</button></div></div>`).join('')||'<p class="empty">Aucune formation reconnue.</p>'}</div>
+  <div class="card"><h3>Langues, logiciels, compétences</h3>${inp('langues','Langues')}${inp('logiciels','Logiciels')}<label>Compétences (une par ligne)</label><textarea rows="5" oninput="IMP.R.comp=this.value.split('\\n')">${esc(R.comp.join('\n'))}</textarea></div>
+  <div class="card"><h3>Pour « Mes options »</h3><p class="small muted">Déduit de votre CV : français <b>${{fort:'très bon',moyen:'moyen',faible:'faible'}[N.fr]||'?'}</b>, anglais <b>${{fort:'bon',moyen:'moyen',faible:'faible'}[N.en]||'?'}</b>, diplôme <b>${{master:'Master ou plus',lic:'Licence',court:'Formation pro / BTS',sec:'Secondaire'}[N.dip]||'?'}</b>, expérience <b>environ ${N.ans} an(s)</b>.</p>
+   <label class="cgu"><input type="checkbox" id="impQ" checked> <span>Mettre à jour mes réponses de « Mes options » avec ces informations</span></label>
+   <label class="cgu"><input type="checkbox" id="impEcr"> <span>Remplacer les expériences et formations déjà saisies (sinon elles sont ajoutées)</span></label></div>
+  <div class="btns"><button class="btn red" onclick="impAppliquer()">Appliquer à mon profil</button><button class="btn ghost" onclick="IMP=null;route()">Recommencer</button></div>`};
+async function impLancer(){
+  const f=($('#impFile')||{}).files?.[0];let t=(($('#impTxt')||{}).value||'').trim();const b=document.querySelector('#app .mpgo');if(b){b.disabled=true;b.textContent='Lecture du CV…'}
+  try{if(f)t=await impTexte(f);if(!t||t.length<40)throw new Error(f?'Ce fichier ne contient pas de texte lisible (CV scanné ?). Collez le texte à la place.':'Choisissez un fichier ou collez le texte de votre CV.');
+    const R=impAnalyse(t);IMP={R,N:impNiveaux(R)};route();toast('CV lu : vérifiez les informations')}
+  catch(e){toast(e.message==='chargement'?'Pas de connexion : la lecture des PDF et Word demande Internet. Collez le texte.':e.message)}
+  finally{if(b){b.disabled=false;b.textContent='Analyser mon CV'}}}
+const IMP_NAT={ivoir:'CI',belge:'BE',malgach:'MG',american:'US',britann:'GB',anglais:'GB',congolais:'CG',guineen:'GN',equato:'GQ',centrafric:'CF',neerland:'NL',hollandais:'NL',allemand:'DE',espagnol:'ES',italien:'IT',portugais:'PT',suedois:'SE',polonais:'PL',roumain:'RO',grec:'GR',turc:'TR',chinois:'CN',japonais:'JP',indien:'IN',libanais:'LB',egyptien:'EG',mauricien:'MU',mauritanien:'MR',comorien:'KM',djiboutien:'DJ',tchadien:'TD',nigerien:'NE',nigerian:'NG',ghaneen:'GH',sud:'ZA'};
+function impNat(t){const n=impN(t||'');if(!n)return'';for(const [k,v] of Object.entries(IMP_NAT))if(n.startsWith(k))return v;
+  let best='',bl=0;COUNTRIES.forEach(c=>{if(c[0]==='XX')return;const w=impN(c[2]).split(' ')[0];const p=w.slice(0,Math.min(5,w.length));if(p.length>=4&&n.startsWith(p)&&p.length>bl){best=c[0];bl=p.length}});return best}
+function impAppliquer(){
+  const R=IMP.R,N=impNiveaux(R),ecr=$('#impEcr')&&$('#impEcr').checked;
+  const f=store.get('fiche',{});['nom','prenoms','courriel','tel','adresse','naiss','natio'].forEach(k=>{if(R[k])f[k]=R[k]});
+  if(R.residIso){try{f.resid=cName(R.residIso)}catch(e){}}
+  const fo=R.form.filter(x=>x.diplome);if(fo[0])f.diplome=[fo[0].diplome,fo[0].etab,fo[0].annees].filter(Boolean).join(', ');
+  const xps=R.xp.filter(x=>x.poste||x.emp).map(x=>{const sg=cnpSuggest(x.poste+' '+(x.taches||'').slice(0,120));return {poste:x.poste,emp:x.emp,deb:x.deb,fin:x.fin,h:'',cnp:sg[0]?sg[0][0]:'',pays:x.lieu,taches:x.taches}});
+  const old=store.get('fxp',[]);store.set('fxp',ecr?xps:old.concat(xps.filter(n=>!old.some(o=>impN(o.poste)===impN(n.poste)&&impN(o.emp)===impN(n.emp)))));
+  if(!f.cnp){const c=xps.find(x=>x.cnp);if(c)f.cnp=c.cnp}
+  store.set('fiche',f);
+  const c=cvGet();c.nom=[R.prenoms,R.nom].filter(Boolean).join(' ')||c.nom;['courriel','tel','linkedin','langues','logiciels'].forEach(k=>{if(R[k])c[k]=R[k]});
+  if(R.comp.length)c.comp=R.comp.filter(Boolean).join('\n');
+  const nf=fo.map(x=>({annees:x.annees,diplome:x.diplome,etab:x.etab,lieu:x.lieu}));c.form=ecr||!c.form.some(x=>x.diplome)?nf:c.form.concat(nf);
+  const nb=R.benev.filter(x=>x.texte);if(nb.length)c.benev=ecr?nb:c.benev.concat(nb);
+  store.set('cv',c);
+  if($('#impQ')&&$('#impQ').checked){const a=q2Get();['fr','en','es','dip','exp'].forEach(k=>{if(N[k])a[k]=N[k]});const ag=ageGroup();if(ag)a.age=ag;store.set('quiz2',a)}
+  try{const iso=impNat(R.natio);const l=loc();if(R.residIso&&!l.res)l.res=R.residIso;if(iso&&!l.nat)l.nat=iso;store.set('loc',l)}catch(e){}
+  IMP=null;location.hash='#bilan';toast('Profil rempli à partir de votre CV')}
+
+/* --- bilan : ce que le profil permet --- */
+VIEWS.bilan=()=>{const f=fiche(),xp=sortedXp(),c=cvGet(),a=q2Get();const codes=[...new Set(xp.map(x=>x.cnp).filter(Boolean))].slice(0,4);
+  const frOk=a.fr==='fort'||a.fr==='moyen';
+  return `<h1>Ce que votre profil permet</h1><p class="lead">D'après votre CV${fullName()?' – '+esc(fullName()):''}. Vérifiez et complétez votre fiche : plus elle est juste, plus les pistes sont précises.</p>
+  <div class="card"><h3>Vos métiers (codes CNP proposés)</h3>${codes.length?codes.map(k=>`<p style="margin:6px 0"><b>${k}</b> · ${esc(cnpTitle(k)||'')} <span class="badge ${+k[1]<=3?'ok':'warn'}">TEER ${k[1]}</span>${PRIM_AG.includes(k)?'<span class="badge warn">agriculture primaire</span>':''}</p>`).join('')+'<p class="small muted">Code proposé d\'après l\'intitulé du poste : comparez toujours vos tâches avec la fiche officielle du code.</p>':'<p class="empty">Aucun code trouvé : ajoutez vos postes dans votre fiche profil.</p>'}
+   <div class="btns"><a class="btn sm ghost" href="#profil">Ma fiche profil</a><a class="btn sm ghost" href="#cnp">Chercher un code CNP</a></div></div>
+  <div class="card"><h3>Pistes prioritaires</h3><ul class="dots">
+   ${frOk?`<li><b>Mobilité francophone (Canada, hors Québec)</b> : ouverte à toutes les nationalités avec un français oral de niveau NCLC 5 et une offre d'emploi.${codes.some(k=>PRIM_AG.includes(k))?' Attention : les métiers d\'agriculture primaire de TEER 4 et 5 sont exclus.':''} <a href="#mobfr">Voir les étapes →</a></li>`:''}
+   <li><b>Employeurs qui recrutent à l'international</b>${codes.length?' dans vos codes CNP':''}. <a href="#employeurs">Voir les offres →</a></li>
+   <li><b>Votre CV canadien</b> est prérempli : relisez et ajoutez des réalisations chiffrées. <a href="#cv">Ouvrir mon CV →</a></li>
+   <li><b>Tests de langue</b> : un résultat TEF Canada ou TCF Canada est la preuve la plus simple du niveau de français. <a href="#langues">Où passer le test →</a></li>
+   <li><b>Toutes vos options par pays</b> (Canada, France, Belgique, Luxembourg…) selon votre âge, vos langues et votre diplôme. <a href="#mesoptions">Mes options →</a></li></ul></div>
+  <div class="note info">Votre fiche profil, votre CV et vos réponses ont été remplis automatiquement${mpConnecte()?' et sont sauvegardés dans votre compte':''}. Les informations personnelles (âge, nationalité, état civil) servent au calcul des options ; elles n'apparaissent jamais sur le CV canadien.</div>`};
+
+/* --- Mobilité francophone pas à pas --- */
+const MF_ET=[
+ ['Vérifier que vous êtes admissible',`Aucune condition de nationalité ni d'âge, et vous pouvez faire la demande depuis n'importe quel pays. Il faut : un <b>français oral (parler et écouter) au niveau NCLC 5</b> ou plus ; une <b>offre d'emploi pour un poste hors Québec</b> ; un métier de n'importe quelle catégorie TEER (0 à 5), <b>sauf l'agriculture primaire de TEER 4 et 5</b>.`,[['#mobfr-test','Faire le test d\'admissibilité ci-dessous'],[LINKS.mfElig,'Page officielle ↗']]],
+ ['Prouver votre français',`La preuve la plus simple : les résultats <b>oral et écoute</b> du TEF Canada ou du TCF Canada (NCLC 5 ou plus). Une attestation d'études en français (relevé ou lettre officielle d'un collège ou d'une université) peut aussi servir. La lecture et l'écriture ne sont pas exigées pour ce permis.`,[['#langues','Où passer le test près de chez moi'],['#langues','M\'entraîner']]],
+ ['Préparer un CV canadien et une lettre',`Format lettre (8,5 × 11), 1 à 2 pages, <b>sans photo, âge, état civil ni nationalité</b>. Des réalisations chiffrées plutôt qu'une liste de tâches, les mots-clés de l'offre, les références sur une feuille à part. Hors Québec, le CV est en général en anglais, sauf mention contraire. Dans la lettre, dites tout de suite que l'employeur n'a <b>pas besoin d'EIMT</b> pour vous embaucher (Mobilité francophone).`,[['#cv','Mon CV canadien'],['#lettre','Ma lettre de présentation'],['#importcv','Importer mon CV actuel']]],
+ ['Trouver un employeur hors Québec',`Ciblez les offres ouvertes aux candidats étrangers, les communautés francophones (Nouveau-Brunswick, Ontario, Manitoba…) et les salons de recrutement francophones. Un CV par offre, adapté.`,[['#employeurs','Employeurs qui recrutent'],['#provinces','Provinces du Canada']]],
+ ['L\'employeur dépose votre offre',`Avant votre demande, l'employeur doit déposer l'offre dans le <b>Portail des employeurs</b> d'IRCC avec le code de dispense <b>C16</b> (Mobilité francophone), payer les <b>frais de conformité de 230 $</b>, puis vous donner le <b>numéro d'offre d'emploi à 7 chiffres</b>. Envoyez-lui la page officielle pour les employeurs s'il ne connaît pas la démarche.`,[['https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/embaucher-etranger-temporaires/travailleurs-francophones-bilingues-exterieur-quebec/embaucher.html','Page pour l\'employeur ↗']]],
+ ['Faire votre demande en ligne',`Créez votre compte IRCC, puis : « Présenter une demande pour venir au Canada » → « Je n'ai pas de code de référence personnel » → « Visa de visiteur, permis d'études et/ou permis de travail » → « Travail ». Répondez aux questions pour obtenir votre liste de documents, remplissez les formulaires, téléversez vos documents (dont la preuve de français NCLC 5) et payez les frais de traitement du permis (et la biométrie si elle est demandée).`,[[LINKS.mfApply||'https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/instructions-speciales/mobilite-francophone/presenter-demande.html','Comment présenter la demande ↗'],['https://ircc.canada.ca/francais/information/frais/frais.asp','Frais officiels ↗']]],
+ ['Biométrie et suivi',`Si une lettre vous demande la biométrie, prenez rendez-vous dans un centre de réception des demandes de visa (CRDV) proche de chez vous. Suivez votre demande dans votre compte IRCC. Les délais varient selon le pays : consultez l'outil officiel.`,[['https://www.canada.ca/fr/immigration-refugies-citoyennete/services/demande/verifier-delais-traitement.html','Délais de traitement ↗']]],
+ ['Arrivée au Canada',`Si la demande est acceptée, vous recevez une lettre d'introduction : le permis de travail vous est remis à la frontière. Dès votre arrivée : numéro d'assurance sociale (NAS), compte bancaire, logement.`,[['#guides','Guides d\'installation']]],
+ ['Ensuite : la résidence permanente',`Une expérience de travail au Canada dans un métier TEER 0 à 3 ouvre la Catégorie de l'expérience canadienne, beaucoup de programmes provinciaux et les tirages réservés aux francophones d'Entrée express.`,[['#programmes','Programmes de résidence permanente']]]];
+VIEWS.mobfr=()=>{const st=store.get('mobfr',{}),t=store.get('mobfrTest',{});const fait=MF_ET.filter((_,i)=>st[i]).length;
+  const Q=[['fr','Votre français oral (parler et comprendre) atteint-il le niveau NCLC 5 (intermédiaire) ?'],['qc','Le poste visé est-il hors Québec ?'],['ag','Le poste est-il en dehors de l\'agriculture primaire peu qualifiée (ouvrier agricole, cueilleur…) ?'],['of','Avez-vous déjà une offre d\'emploi ?']];
+  const rep=Q.filter(([k])=>t[k]!==undefined).length;const ko=Q.slice(0,3).filter(([k])=>t[k]===false);
+  return `<h1>Mobilité francophone pas à pas</h1><p class="lead">Le permis de travail pour les francophones qui vont travailler au Canada <b>hors Québec</b>, sans étude d'impact (EIMT) pour l'employeur. Cochez chaque étape faite.</p>
+  <div class="hero" style="padding:14px 16px"><b>${fait} étape${fait>1?'s':''} sur ${MF_ET.length}</b><div class="bar" style="margin-top:8px"><i style="width:${Math.round(fait/MF_ET.length*100)}%"></i></div></div>
+  <div class="card" id="mobfr-test"><h3>Suis-je admissible ?</h3>${Q.map(([k,q])=>`<p style="margin:10px 0 4px">${q}</p><div class="filters" style="margin:0"><button class="chip ${t[k]===true?'on':''}" onclick="mfTest('${k}',true)">Oui</button><button class="chip ${t[k]===false?'on':''}" onclick="mfTest('${k}',false)">Non</button></div>`).join('')}
+   ${rep>=3?(ko.length?`<div class="note warn" style="margin-top:12px">${ko.map(([k])=>({fr:'Le niveau NCLC 5 à l\'oral est obligatoire : préparez le TEF Canada ou le TCF Canada.',qc:'Pour un poste au Québec, la Mobilité francophone ne s\'applique pas (voir le Québec dans « Provinces »).',ag:'Les métiers d\'agriculture primaire de TEER 4 et 5 sont exclus de ce permis.'})[k]).join('<br>')}</div>`:`<div class="note ok" style="margin-top:12px">Vous remplissez les conditions de base.${t.of?' Prochaine étape : demandez à l\'employeur de déposer l\'offre avec le code C16 et de vous donner le numéro à 7 chiffres.':' Prochaine étape : préparer votre CV canadien et chercher un employeur hors Québec.'}</div>`):''}</div>
+  ${MF_ET.map(([ti,tx,L],i)=>`<div class="card ${st[i]?'fait':''}"><label class="cgu" style="margin:0;font-size:16px;font-weight:700"><input type="checkbox" ${st[i]?'checked':''} onchange="mfEt(${i},this.checked)"> <span>${i+1}. ${ti}</span></label><p class="small" style="margin:8px 0 0">${tx}</p><div class="btns">${L.map(([u,l])=>`<a class="btn sm ghost" href="${u}"${u.startsWith('http')?' target="_blank" rel="noopener"':''}>${l}</a>`).join('')}</div></div>`).join('')}
+  <p class="small muted">Sources : pages officielles d'IRCC sur la Mobilité francophone (mises à jour en 2026) et guides pratiques pvtistes.net. Vérifiez toujours sur le site officiel avant une démarche.</p>`};
+function mfEt(i,v){const s=store.get('mobfr',{});s[i]=v;store.set('mobfr',s);route()}
+function mfTest(k,v){const s=store.get('mobfrTest',{});s[k]=v;store.set('mobfrTest',s);route()}
+
+/* --- lettre de présentation --- */
+VIEWS.lettre=()=>{const l=store.get('lettre',{}),f=fiche(),c=cvGet();const i=(k,lab,ph)=>`<label>${lab}</label><input value="${esc(l[k]||'')}" oninput="lSet('${k}',this.value)" placeholder="${ph||''}">`;
+  return `<h1>Ma lettre de présentation</h1><p class="lead">Au Canada, la lettre (« cover letter ») compte beaucoup : 3 paragraphes, une page au maximum, adaptée à chaque offre.</p>
+  <div class="note info"><ul class="dots"><li>Qui vous êtes → ce que vous apportez à l'entreprise → votre objectif et une proposition d'entrevue.</li><li>Phrases courtes, verbes d'action, chiffres et exemples précis ; pas de flatterie ni de clichés.</li><li>Dans la langue de l'offre : en général en anglais hors Québec.</li><li>Ni photo, ni âge, ni état civil, ni numéro d'assurance sociale.</li></ul></div>
+  <div class="card">${i('poste','Poste visé','Ex. : Technicien agricole')}${i('entreprise','Entreprise','Ex. : Ferme Laval inc.')}${i('ville','Ville et province du poste','Ex. : Moncton (Nouveau-Brunswick)')}${i('numero','Numéro de l\'offre (facultatif)')}
+   ${i('qui','Qui vous êtes (une phrase)','Ex. : agronome avec 5 ans d\'expérience en nutrition animale')}
+   <label>Vos 3 atouts pour ce poste (un par ligne, avec des chiffres si possible)</label><textarea rows="4" oninput="lSet('atouts',this.value)" placeholder="Formulé plus de 40 rations pour volailles et porcs&#10;Géré les achats de matières premières d'une provenderie&#10;Formé des éleveurs à la biosécurité">${esc(l.atouts||'')}</textarea>
+   ${i('pourquoi','Pourquoi cette entreprise (une phrase)','Ex. : votre engagement pour une agriculture durable')}
+   <label class="cgu"><input type="checkbox" ${l.mf!==false?'checked':''} onchange="lSet('mf',this.checked)"> <span>Préciser que je suis admissible à la Mobilité francophone (pas d'EIMT pour l'employeur)</span></label>
+   <div class="btns"><button class="btn red" onclick="lettreRender()">Créer ma lettre</button></div></div><div id="lettreOut"></div>`};
+function lSet(k,v){const l=store.get('lettre',{});l[k]=v;store.set('lettre',l)}
+function lettreRender(){const l=store.get('lettre',{}),f=fiche(),c=cvGet(),e=esc;const nom=c.nom||fullName();if(!l.poste||!l.entreprise)return toast('Indiquez au moins le poste et l\'entreprise');
+  const ent=(l.entreprise||'').trim(),entF=ent.replace(/\.+$/,'');const at=(l.atouts||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);const d=new Date().toLocaleDateString('fr-CA',{day:'numeric',month:'long',year:'numeric'});
+  const h=`<p>${e(nom)}<br>${e(c.ville||f.resid||'')}<br>${e(c.tel||f.tel||'')}<br>${e(c.courriel||f.courriel||'')}</p><p style="margin-top:14px">${d}</p>
+  <p style="margin-top:14px">${e(l.entreprise)}<br>${e(l.ville||'')}</p><p style="margin-top:14px"><b>Objet : candidature au poste de ${e(l.poste)}${l.numero?' (offre n° '+e(l.numero)+')':''}</b></p>
+  <p style="margin-top:14px">Madame, Monsieur,</p>
+  <p>${l.qui?'Je suis '+e(l.qui)+', et ':''}je vous propose ma candidature au poste de ${e(l.poste)} ${l.ville?'à '+e(l.ville)+' ':''}au sein de ${e(entF)}.${l.mf!==false?' Je suis admissible au permis de travail Mobilité francophone : vous pouvez m\'embaucher sans étude d\'impact sur le marché du travail (EIMT).':''}</p>
+  ${at.length?`<p>Voici ce que je peux vous apporter dès mon arrivée :</p><ul>${at.map(x=>`<li>${e(x)}</li>`).join('')}</ul>`:''}
+  <p>${l.pourquoi?'Je souhaite rejoindre '+e(l.entreprise)+' pour '+e(l.pourquoi)+'. ':''}Je serais heureux de vous présenter mon parcours lors d'une entrevue, en personne ou en visioconférence, au moment qui vous convient.</p>
+  <p>Je vous prie d'agréer, Madame, Monsieur, mes salutations distinguées.</p><p style="margin-top:14px">${e(nom)}</p>`;
+  $('#lettreOut').innerHTML=`<h2>Votre lettre</h2><div class="cvpaper" id="cvPaper">${h}</div><div class="btns"><button class="btn" onclick="docWord('Lettre_'+(cvGet().nom||'presentation'))">Télécharger en Word</button><button class="btn ghost" onclick="cvCopy()">Copier le texte</button></div><p class="small muted">Relisez et personnalisez chaque lettre : un recruteur repère vite une lettre générique.</p>`;$('#lettreOut').scrollIntoView({behavior:'smooth'})}
+function docWord(nom){const el=$('#cvPaper');if(!el)return;const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:8.5in 11in;margin:1in}body{font-family:Calibri,Arial,sans-serif;font-size:11.5pt}p{margin:0 0 8pt}</style></head><body>${el.innerHTML}</body></html>`;
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+html],{type:'application/msword'}));a.download=nom.replace(/\s+/g,'_')+'.doc';document.body.appendChild(a);a.click();a.remove();toast('Téléchargement lancé')}catch(e){toast('Téléchargement bloqué ici : utilisez « Copier le texte »')}}
+
+/* --- CV : références à part, mots-clés de l'offre --- */
+function refsCard(){const R=store.get('refs',[]);return `<div class="card"><h3>9. Mes références (liste à part)</h3><p class="small muted">Au Canada, les références ne vont pas sur le CV : préparez une liste séparée (2 ou 3 personnes qui vous connaissent professionnellement) à donner quand l'employeur la demande. Prévenez-les avant.</p>
+  ${R.map((r,i)=>`<div class="cvblk"><div class="row"><div><label>Nom</label><input value="${esc(r.nom||'')}" oninput="refSet(${i},'nom',this.value)"></div><div><label>Fonction et entreprise</label><input value="${esc(r.fn||'')}" oninput="refSet(${i},'fn',this.value)"></div></div><div class="row"><div><label>Téléphone</label><input value="${esc(r.tel||'')}" oninput="refSet(${i},'tel',this.value)"></div><div><label>Courriel</label><input value="${esc(r.mail||'')}" oninput="refSet(${i},'mail',this.value)"></div></div><label>Lien avec vous</label><input value="${esc(r.lien||'')}" oninput="refSet(${i},'lien',this.value)" placeholder="Ex. : ancien supérieur direct chez Agrigold (2025-2026)"><div class="btns"><button class="btn sm ghost" onclick="refDel(${i})">Retirer</button></div></div>`).join('')}
+  <div class="btns"><button class="btn sm" onclick="refAdd()">+ Ajouter une référence</button>${R.length?'<button class="btn sm ghost" onclick="refsDoc()">Créer la feuille de références</button>':''}</div><div id="refsOut"></div></div>`}
+function refSet(i,k,v){const R=store.get('refs',[]);R[i][k]=v;store.set('refs',R)}
+function refAdd(){const R=store.get('refs',[]);R.push({});store.set('refs',R);route()}
+function refDel(i){const R=store.get('refs',[]);R.splice(i,1);store.set('refs',R);route()}
+function refsDoc(){const R=store.get('refs',[]).filter(r=>r.nom),c=cvGet(),e=esc;if(!R.length)return toast('Ajoutez au moins une référence');
+  $('#refsOut').innerHTML=`<div class="cvpaper" id="cvPaper"><p class="c nm"><b>${e((c.nom||fullName()).toUpperCase())}</b></p><p class="c">Références</p><div style="height:10px"></div>${R.map(r=>`<p><b>${e(r.nom)}</b><br>${e(r.fn||'')}<br>${e([r.tel,r.mail].filter(Boolean).join(' · '))}${r.lien?'<br><i>'+e(r.lien)+'</i>':''}</p>`).join('<div style="height:8px"></div>')}</div><div class="btns"><button class="btn" onclick="docWord('References_'+(cvGet().nom||''))">Télécharger en Word</button><button class="btn ghost" onclick="cvCopy()">Copier</button></div>`}
+const MC_VIDE=new Set('le la les un une des de du et ou en au aux pour par sur dans avec sans est sont vous nous votre vos notre nos ce cette ces qui que quoi dont the and or of to in for with on at by an a is are be will you your our we as from this that their it its plus tres tout tous toute toutes etre avoir afin ainsi etc'.split(' '));
+function mcCard(){return `<div class="card"><h3>10. Adapter mon CV à une offre</h3><p class="small muted">Beaucoup d'employeurs trient les CV avec un logiciel qui cherche les mots de l'offre. Collez le texte de l'offre : l'application vous montre les mots importants qui manquent dans votre CV.</p><textarea id="mcOffre" rows="5" placeholder="Collez ici le texte de l'offre d'emploi"></textarea><div class="btns"><button class="btn sm" onclick="mcAnalyser()">Comparer avec mon CV</button></div><div id="mcOut"></div></div>`}
+function mcAnalyser(){const o=impN(($('#mcOffre')||{}).value||'');if(o.length<40)return toast('Collez le texte complet de l\'offre');const c=cvGet();
+  const cvt=impN([c.comp,c.langues,c.logiciels,...myXp().map(x=>x.poste+' '+x.taches),...c.form.map(x=>x.diplome)].join(' '));
+  const F={};o.split(' ').filter(w=>w.length>3&&!MC_VIDE.has(w)&&!/^\d+$/.test(w)).forEach(w=>F[w]=(F[w]||0)+1);
+  const top=Object.entries(F).sort((a,b)=>b[1]-a[1]).slice(0,30);const man=top.filter(([w])=>!cvt.includes(w.slice(0,Math.max(4,w.length-2)))),pres=top.filter(x=>!man.includes(x));
+  $('#mcOut').innerHTML=`<p class="small" style="margin-top:10px"><b>Déjà dans votre CV :</b> ${pres.map(([w])=>`<span class="badge ok">${esc(w)}</span>`).join(' ')||'–'}</p><p class="small"><b>Mots de l'offre absents de votre CV :</b> ${man.map(([w])=>`<span class="badge warn">${esc(w)}</span>`).join(' ')||'aucun'}</p><p class="small muted">Ajoutez seulement ceux qui correspondent vraiment à ce que vous savez faire, dans vos tâches ou vos compétences.</p>`}
+
 /* ---------- COMPTES, PREMIUM ET ADMINISTRATION ---------- */
 const MP_API='https://wgcxqdqnsddwzrtmhdnu.supabase.co/functions/v1/mp-api';
-const MP_PREMIUM={employeurs:'la liste des employeurs qui recrutent à l\'international',cv:'le CV adapté à chaque pays',candidatures:'le suivi de vos candidatures'};
+const MP_PREMIUM={employeurs:'la liste des employeurs qui recrutent à l\'international',cv:'le CV adapté à chaque pays',candidatures:'le suivi de vos candidatures',lettre:'la lettre de présentation'};
 let MP=store.get('mpCompte',null);           // {jeton, profil}
 let mpEcran='connexion', mpEmail='', mpMsg='', mpOcc=false, mpSyncOff=false, mpContenuOk=false;
 let JOBS={}, JOBS_DATE='';
