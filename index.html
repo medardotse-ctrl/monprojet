@@ -2031,10 +2031,10 @@ const EE_JSON='https://www.canada.ca/content/dam/ircc/documents/json/ee_rounds_1
 let EE=null,EE_ERR='';
 async function eeLoad(force){
   const c=store.get('eeCache',null);
-  if(!force&&c&&Date.now()-c.t<6*3600e3){EE=c.r;return EE}
+  if(!force&&c&&c.v===2&&Date.now()-c.t<6*3600e3){EE=c.r;return EE}
   try{const r=await fetch(EE_JSON,{cache:'no-store'});const j=await r.json();
-    EE=(j.rounds||[]).slice(0,60).map(x=>({n:+x.drawNumber,d:x.drawDate,nom:(x.drawName||'').replace(/\s+/g,' ').trim(),nb:+(String(x.drawSize||'0').replace(/\D/g,'')),crs:+(String(x.drawCRS||'0').replace(/\D/g,''))}));
-    store.set('eeCache',{t:Date.now(),r:EE});EE_ERR=''}
+    EE=(j.rounds||[]).slice(0,120).map(x=>({n:+x.drawNumber,d:x.drawDate,nom:(x.drawName||'').replace(/\s+/g,' ').trim(),nb:+(String(x.drawSize||'0').replace(/\D/g,'')),crs:+(String(x.drawCRS||'0').replace(/\D/g,''))}));
+    store.set('eeCache',{t:Date.now(),r:EE,v:2});EE_ERR=''}
   catch(e){EE=c?c.r:null;EE_ERR=c?'Hors ligne : derniers tirages enregistrés sur votre appareil.':'Impossible de joindre le site d\'IRCC pour le moment.'}
   return EE}
 const eeFr=r=>/fran[cç]ais/i.test(r.nom);
