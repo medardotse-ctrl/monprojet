@@ -1,6 +1,6 @@
 // MonProjet Immigration – fonctionnement hors ligne.
 // La page est toujours demandée en ligne d'abord (mises à jour immédiates), la copie sert sans Internet.
-const CACHE = 'monprojet-v4';
+const CACHE = 'monprojet-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });

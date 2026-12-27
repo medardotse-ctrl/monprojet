@@ -237,6 +237,7 @@ function renderNav(cur){
 }
 function route(){
   const id=(location.hash||'#accueil').slice(1).split('?')[0];
+  try{if(MP&&MP.sansMdp&&id!=='compte'&&id!=='conditions'){location.hash='#compte';return}}catch(e){}
   const fn=VIEWS[id]||VIEWS.accueil;
   renderNav(VIEWS[id]?id:'accueil');
   try{$('#locbar').innerHTML=locBar()}catch(e){}
@@ -1981,6 +1982,12 @@ VIEWS.mobfr=()=>{const st=store.get('mobfr',{}),t=store.get('mobfrTest',{});cons
   <div class="card" id="mobfr-test"><h3>Suis-je admissible ?</h3>${Q.map(([k,q])=>`<p style="margin:10px 0 4px">${q}</p><div class="filters" style="margin:0"><button class="chip ${t[k]===true?'on':''}" onclick="mfTest('${k}',true)">Oui</button><button class="chip ${t[k]===false?'on':''}" onclick="mfTest('${k}',false)">Non</button></div>`).join('')}
    ${rep>=3?(ko.length?`<div class="note warn" style="margin-top:12px">${ko.map(([k])=>({fr:'Le niveau NCLC 5 à l\'oral est obligatoire : préparez le TEF Canada ou le TCF Canada.',qc:'Pour un poste au Québec, la Mobilité francophone ne s\'applique pas (voir le Québec dans « Provinces »).',ag:'Les métiers d\'agriculture primaire de TEER 4 et 5 sont exclus de ce permis.'})[k]).join('<br>')}</div>`:`<div class="note ok" style="margin-top:12px">Vous remplissez les conditions de base.${t.of?' Prochaine étape : demandez à l\'employeur de déposer l\'offre avec le code C16 et de vous donner le numéro à 7 chiffres.':' Prochaine étape : préparer votre CV canadien et chercher un employeur hors Québec.'}</div>`):''}</div>
   ${MF_ET.map(([ti,tx,L],i)=>`<div class="card ${st[i]?'fait':''}"><label class="cgu" style="margin:0;font-size:16px;font-weight:700"><input type="checkbox" ${st[i]?'checked':''} onchange="mfEt(${i},this.checked)"> <span>${i+1}. ${ti}</span></label><p class="small" style="margin:8px 0 0">${tx}</p><div class="btns">${L.map(([u,l])=>`<a class="btn sm ghost" href="${u}"${u.startsWith('http')?' target="_blank" rel="noopener"':''}>${l}</a>`).join('')}</div></div>`).join('')}
+  <h2>Questions fréquentes</h2>
+  <details><summary><span>Faut-il prouver son expérience pour ce permis ?</span></summary><div class="in"><p class="small">IRCC n'exige pas de preuve d'expérience pour la Mobilité francophone : il faut une offre d'emploi et le français oral au niveau NCLC 5. L'agent doit toutefois être convaincu que vous pouvez faire le travail, et l'employeur peut demander des références. Gardez vos contrats, bulletins de paie, attestations et lettres de référence : ils serviront aussi plus tard pour la résidence permanente.</p></div></details>
+  <details><summary><span>Un emploi peu qualifié (restauration, entrepôt, magasin) mène-t-il à la résidence ?</span></summary><div class="in"><p class="small">Le permis est possible pour tous les métiers, sauf l'agriculture primaire de TEER 4 et 5. Mais pour la résidence permanente par Entrée express, seule l'expérience dans un métier <b>TEER 0 à 3</b> compte. Avec un poste moins qualifié, regardez les programmes des provinces et les programmes pilotes qui acceptent ces métiers. Le mieux : viser un poste qualifié dans votre domaine.</p><div class="btns"><a class="btn sm ghost" href="#monplan">Mon plan Canada</a></div></div></details>
+  <details><summary><span>Comment fonctionne le permis « fermé » ?</span></summary><div class="in"><p class="small">Le permis Mobilité francophone est lié à <b>un employeur, un poste et un lieu</b>. Pour changer d'employeur, le nouvel employeur dépose une nouvelle offre (code C16, frais de conformité) et vous demandez un nouveau permis. Si vous perdez votre emploi, vous restez en règle jusqu'à la fin du permis, mais vous ne pouvez pas travailler ailleurs sans nouveau permis. En cas d'abus de l'employeur, un permis ouvert pour travailleurs vulnérables existe.</p><div class="btns"><a class="btn sm ghost" href="https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/permis.html" target="_blank" rel="noopener">Types de permis ↗</a></div></div></details>
+  <details><summary><span>Ma famille peut-elle venir avec moi ?</span></summary><div class="in"><p class="small">Votre conjoint(e) peut demander un permis de travail ouvert si votre permis dure au moins 16 mois et si votre emploi est en TEER 0 ou 1, ou dans certains métiers TEER 2 ou 3 de la liste officielle (dont l'agriculture et les ressources naturelles, la santé, la construction). Vos enfants peuvent vous accompagner et aller à l'école.</p><div class="btns"><a class="btn sm ghost" href="https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/instructions-speciales/epoux-enfant-charge/admissibilite.html" target="_blank" rel="noopener">Liste officielle ↗</a></div></div></details>
+  <details><summary><span>Et ensuite, la résidence permanente ?</span></summary><div class="in"><p class="small">Après au moins un an de travail au Canada dans un métier TEER 0 à 3 : Catégorie de l'expérience canadienne et tirages francophones d'Entrée express, ou un programme provincial (Nouveau-Brunswick, Manitoba…). Préparez dès maintenant le TEF Canada ou le TCF Canada dans les 4 épreuves.</p><div class="btns"><a class="btn sm ghost" href="#eepas">Entrée express pas à pas</a><a class="btn sm ghost" href="#recrutements">Tirages en cours</a></div></div></details>
   <p class="small muted">Sources : pages officielles d'IRCC sur la Mobilité francophone (mises à jour en 2026) et guides pratiques pvtistes.net. Vérifiez toujours sur le site officiel avant une démarche.</p>`};
 function mfEt(i,v){const s=store.get('mobfr',{});s[i]=v;store.set('mobfr',s);route()}
 function mfTest(k,v){const s=store.get('mobfrTest',{});s[k]=v;store.set('mobfrTest',s);route()}
@@ -2205,11 +2212,16 @@ async function mpEnvoyer(action,data,ok){
 const mpV=id=>(document.getElementById(id)||{}).value||'';
 function mpConnexion(){mpEmail=mpV('mpEmail').trim();mpEnvoyer('connexion',{email:mpEmail,mdp:mpV('mpMdp')},r=>{mpEntrer(r);toast('Bienvenue '+(r.profil.nom||'')+' !');location.hash=mpAdmin()?'#admin':'#compte'})}
 function mpInscription(){
-  if(mpV('mpMdp1')!==mpV('mpMdp2')){const m=document.getElementById('mpmsg');m.textContent='Les deux mots de passe ne sont pas identiques.';m.style.display='block';return}
   mpEmail=mpV('mpEmail').trim();
-  mpEnvoyer('inscrire',{nom:mpV('mpNom'),email:mpEmail,mdp:mpV('mpMdp1'),cgu:document.getElementById('mpCgu').checked},()=>{mpEcran='code';mpMsg='';route()})
+  mpEnvoyer('inscrire',{email:mpEmail,cgu:document.getElementById('mpCgu').checked},()=>{mpEcran='code';mpMsg='';route()})
 }
-function mpConfirmer(){mpEnvoyer('confirmer',{email:mpEmail,code:mpV('mpCode').replace(/\s/g,'')},r=>{mpEntrer(r);toast('Adresse confirmée, bienvenue !');location.hash=mpAdmin()?'#admin':'#compte'})}
+function mpConfirmer(){mpEnvoyer('confirmer',{email:mpEmail,code:mpV('mpCode').replace(/\s/g,'')},r=>{mpEntrer(r);if(r.sans_mdp){MP.sansMdp=true;store.set('mpCompte',MP);location.hash='#compte';route();return}toast('Adresse confirmée, bienvenue !');location.hash=mpAdmin()?'#admin':'#compte'})}
+function mpDefinirMdp(){
+  const m=document.getElementById('mpmsg');
+  if(mpV('mpMdp1').length<8){m.textContent='Le mot de passe doit faire au moins 8 caractères.';m.style.display='block';return}
+  if(mpV('mpMdp1')!==mpV('mpMdp2')){m.textContent='Les deux mots de passe ne sont pas identiques.';m.style.display='block';return}
+  mpEnvoyer('definir_mdp',{mdp:mpV('mpMdp1'),nom:mpV('mpNom')},r=>{MP.profil=r.profil;delete MP.sansMdp;store.set('mpCompte',MP);mpMajEntete();toast('Compte créé, bienvenue !');location.hash=mpAdmin()?'#admin':'#monplan';route()})
+}
 function mpOubli(){mpEmail=mpV('mpEmail').trim();mpEnvoyer('oubli',{email:mpEmail},()=>{mpEcran='reinit';mpMsg='';route()})}
 function mpReinit(){
   if(mpV('mpMdp1')!==mpV('mpMdp2')){const m=document.getElementById('mpmsg');m.textContent='Les deux mots de passe ne sont pas identiques.';m.style.display='block';return}
@@ -2222,14 +2234,12 @@ VIEWS.compte=()=>{
   const msg=`<p class="note warn" id="mpmsg" style="display:${mpMsg?'block':'none'}">${esc(mpMsg)}</p>`;
   if(!mpConnecte()){
     if(mpEcran==='inscription')return `<div class="authbox card"><h1>Créer mon compte</h1><p class="muted">Gratuit. Vos réponses, votre CV et vos étapes sont sauvegardés et retrouvés sur tous vos appareils.</p>${msg}
-      <label>Prénom et nom</label><input id="mpNom" autocomplete="name">
+      <p class="small muted" style="margin:0 0 6px"><b>Étape 1 sur 3</b> · votre adresse e-mail</p>
       <label>Adresse e-mail</label><input id="mpEmail" type="email" autocomplete="email" value="${esc(mpEmail)}">
-      <label>Mot de passe <small>(8 caractères minimum)</small></label>${mpChampMdp('mpMdp1')}
-      <label>Confirmer le mot de passe</label>${mpChampMdp('mpMdp2')}
       <label class="cgu"><input type="checkbox" id="mpCgu"> <span>J'accepte les <a href="#conditions" target="_blank">conditions d'utilisation</a>. MonProjet est un outil d'information : il ne remplace pas un consultant ou un avocat agréé.</span></label>
-      <button class="btn red mpgo plein" onclick="mpInscription()">Créer mon compte</button>
-      <p class="muted center small">Un code de confirmation vous sera envoyé par e-mail.<br>Déjà inscrit ? <a href="javascript:mpAller('connexion')">Se connecter</a></p></div>`;
-    if(mpEcran==='code')return `<div class="authbox card"><h1>Confirmez votre adresse</h1><p>Nous avons envoyé un code à 6 chiffres à <b>${esc(mpEmail)}</b>. Pensez à regarder dans les courriers indésirables (spams).</p>${msg}
+      <button class="btn red mpgo plein" onclick="mpInscription()">Recevoir mon code</button>
+      <p class="muted center small">Vous recevrez un code par e-mail, puis vous choisirez votre mot de passe.<br>Déjà inscrit ? <a href="javascript:mpAller('connexion')">Se connecter</a></p></div>`;
+    if(mpEcran==='code')return `<div class="authbox card"><h1>Confirmez votre adresse</h1><p class="small muted" style="margin:0 0 6px"><b>Étape 2 sur 3</b> · le code reçu</p><p>Nous avons envoyé un code à 6 chiffres à <b>${esc(mpEmail)}</b>. Pensez à regarder dans les courriers indésirables (spams).</p>${msg}
       <label>Code reçu par e-mail</label><input id="mpCode" inputmode="numeric" maxlength="7" autocomplete="one-time-code" class="codein">
       <button class="btn red mpgo plein" onclick="mpConfirmer()">Confirmer</button>
       <p class="muted center small"><a href="javascript:mpRenvoyer('confirmer')">Renvoyer un code</a> · <a href="javascript:mpAller('connexion')">Retour</a></p></div>`;
@@ -2250,6 +2260,11 @@ VIEWS.compte=()=>{
       <button class="btn red mpgo plein" onclick="mpConnexion()">Se connecter</button>
       <p class="muted center small">Pas encore de compte ? <a href="javascript:mpAller('inscription')">Créer mon compte (gratuit)</a></p></div>`;
   }
+  if(MP.sansMdp)return `<div class="authbox card"><h1>Choisissez votre mot de passe</h1><p class="small muted" style="margin:0 0 6px"><b>Étape 3 sur 3</b> · adresse confirmée : ${esc(MP.profil.email)}</p>${msg}
+      <label>Prénom et nom</label><input id="mpNom" autocomplete="name">
+      <label>Mot de passe <small>(8 caractères minimum)</small></label>${mpChampMdp('mpMdp1')}
+      <label>Confirmer le mot de passe</label>${mpChampMdp('mpMdp2')}
+      <button class="btn red mpgo plein" onclick="mpDefinirMdp()">Créer mon compte</button></div>`;
   const p=MP.profil;
   return `<h1>Mon compte</h1>
   <div class="card"><p style="margin:0"><b>${esc(p.nom||'')}</b><br><span class="muted">${esc(p.email)}</span></p>
