@@ -155,6 +155,22 @@ select.mini{width:auto;font-size:13px;padding:6px 8px}
 .installbtn.on{display:inline-flex;align-items:center;gap:6px}
 .iosbox{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:14px;line-height:1.45}
 .iosbox b{display:block;margin-bottom:4px}.iosbox button{margin-top:10px}
+
+/* parcours guidé */
+body.anon #nav,body.anon #locbar,body.nloc #locbar{display:none}
+.pstep{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px}
+.pstep .pnum{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#eef0f4;flex:none}
+.pstep .ptxt{flex:1;min-width:0}.pstep.ok .pnum{background:#1f8a4c;color:#fff}.pstep.cour{border-color:#c8102e;box-shadow:0 0 0 2px rgba(200,16,46,.12)}.pstep.cour .pnum{background:#c8102e;color:#fff}.pstep.lock{opacity:.6}
+.pnextcard{border-left:4px solid #c8102e}
+.ptour{position:fixed;inset:0;background:rgba(10,12,18,.55);z-index:90;display:grid;place-items:center;padding:16px}
+.ptourbox{background:var(--card,#fff);border-radius:18px;max-width:420px;width:100%;padding:22px;text-align:center}
+.ptdots{display:flex;gap:6px;justify-content:center;margin:8px 0}.ptdots i{width:8px;height:8px;border-radius:50%;background:#d5d8de}.ptdots i.on{background:#c8102e}
+.vline{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.vline .vlab{flex:1;min-width:150px}.vline .badge{font-size:11px}
+.vq{font-size:16px;font-weight:600;margin:6px 0 8px}.vqcard{border-left:4px solid #c8102e}
+.pchoix.on{border-color:#1f8a4c;box-shadow:0 0 0 2px rgba(31,138,76,.15)}
+.tilesm{padding:12px}.tilesm b{font-size:14px}
+.pband{margin-bottom:12px}.pnext{justify-content:space-between;margin-top:18px}
+label.chip input{margin-right:4px}
 </style>
 </head>
 <body>
@@ -248,6 +264,7 @@ function renderNav(cur){
 let routeDernier=null;
 function route(){
   const id=(location.hash||'#accueil').slice(1).split('?')[0];
+  if(pGarde(id))return;
   const meme=id===routeDernier,posY=window.scrollY,ouverts=meme?[...document.querySelectorAll('#app details')].map(d=>d.open):[];
   try{if(MP&&MP.sansMdp&&id!=='compte'&&id!=='conditions'){location.hash='#compte';return}}catch(e){}
   const fn=VIEWS[id]||VIEWS.accueil;
@@ -259,6 +276,7 @@ function route(){
   else if(id==='employeurs'&&!mpContenuOk){$('#app').innerHTML='<h1>Employeurs qui recrutent</h1><p class="muted">Chargement de la liste…</p>';mpChargerContenu().then(()=>{if((location.hash||'').startsWith('#employeurs'))route()});return}
   else $('#app').innerHTML=fn();
   if(!lock&&AFTER[id])AFTER[id]();
+  try{if(!lock)pApres(id)}catch(e){}
   if(meme){document.querySelectorAll('#app details').forEach((d,i)=>{if(ouverts[i])d.open=true});window.scrollTo(0,posY);requestAnimationFrame(()=>window.scrollTo(0,posY));setTimeout(()=>{if(appEl)appEl.style.minHeight='';if(Math.abs(window.scrollY-posY)>40)window.scrollTo(0,posY)},350)} // même page : on reste où l'on était
   else window.scrollTo(0,0);
   routeDernier=id;
@@ -896,7 +914,7 @@ function cvRender(){if((cvGet().pays||'ca')!=='ca')return cvRenderIntl();const c
  const per=x=>!x.deb?'':cvDateC(x.deb)+' – '+(x.fin?cvDateC(x.fin):'aujourd\'hui');const perY=x=>!x.deb?'':x.deb.slice(0,4)+' – '+(x.fin?x.fin.slice(0,4):'aujourd\'hui');
  const H=t=>`<p class="hA">${t}</p>`;const lieu=x=>[x.emp,x.pays].filter(Boolean).join(', ');
  const comp=L(c.comp);const langues=c.langues||'';const logi=c.logiciels||'';
- let h=`<p class="nmA">${F==='C'?e(c.nom):e(c.nom).toUpperCase()}</p>${c.titre?`<p class="tiA">${e(c.titre)}</p>`:''}${F==='C'?'<div class="rule"></div>':''}<p class="coA">${[c.ville,c.tel,c.courriel,c.linkedin].filter(Boolean).map(e).join(' · ')}</p>`;
+ let h=`<p class="nmA">${F==='C'?e(c.nom):e(c.nom).toUpperCase()}</p>${c.titre?`<p class="tiA">${e(c.titre)}</p>`:''}${F==='C'?'<div class="rule"></div>':''}<p class="coA">${[c.ville,c.tel,c.courriel,c.linkedin].filter(Boolean).map(e).join(' · ')}</p>${c.dispo?'<p class="coA"><i>Disponible pour s\'établir partout au Canada</i></p>':''}`;
  if(F==='A'){
   if(c.sommaire)h+=H('Sommaire')+`<p>${e(c.sommaire)}</p>`;
   if(comp.length)h+=H('Compétences clés')+`<ul class="cols">${comp.map(x=>`<li>${e(x)}</li>`).join('')}</ul>`;
@@ -1918,7 +1936,7 @@ function impAnalyse(txt){
   impBlocs(S.xp||[]).forEach(b=>{const tx=b.lignes.filter(l=>!impPuce(l));const pu=b.lignes.filter(impPuce).map(impSansPuce);
     const p1=impCoupe(tx[0]||'');let poste=p1[0]||'',emp=p1[1]||'';let i=1;if(!emp&&tx[1]&&tx[1].length<80){emp=impCoupe(tx[1])[0];i=2}
     const reste=tx.slice(i).filter(l=>l.length>25);let lieu='';const lp=p1.slice(2).join(', ')||(impCoupe(tx[1]||'').slice(1).join(', '));if(lp&&lp.length<50)lieu=lp;
-    R.xp.push({poste,emp,lieu,deb:impYM(b.p&&b.p.d),fin:b.p&&b.p.f?impYM(b.p.f):'',enCours:!!(b.p&&b.p.fin),taches:pu.concat(reste).slice(0,8).join('\n')})});
+    R.xp.push({poste,emp,lieu,approx:!(b.p&&b.p.d&&b.p.d.m),approxFin:!!(b.p&&b.p.f&&!b.p.f.m),deb:impYM(b.p&&b.p.d),fin:b.p&&b.p.f?impYM(b.p.f):'',enCours:!!(b.p&&b.p.fin),taches:pu.concat(reste).slice(0,8).join('\n')})});
   /* formation */
   impBlocs(S.form||[]).forEach(b=>{const tx=b.lignes.map(impSansPuce);const p1=impCoupe(tx[0]||'');
     R.form.push({diplome:(p1[0]||'').replace(/^(19|20)\d{2}\s+/,''),etab:p1[1]||impCoupe(tx[1]||'')[0]||'',lieu:p1.slice(2).join(', '),annees:b.p?(b.p.d.y+(b.p.f&&b.p.f.y!==b.p.d.y?'-'+b.p.f.y:b.p.fin?'-aujourd\'hui':'')):''})});
@@ -1977,8 +1995,10 @@ function impAppliquer(){
   const f=store.get('fiche',{});['nom','prenoms','courriel','tel','adresse','naiss','natio'].forEach(k=>{if(R[k])f[k]=R[k]});
   if(R.residIso){try{f.resid=cName(R.residIso)}catch(e){}}
   const fo=R.form.filter(x=>x.diplome);if(fo[0])f.diplome=[fo[0].diplome,fo[0].etab,fo[0].annees].filter(Boolean).join(', ');
-  const xps=R.xp.filter(x=>x.poste||x.emp).map(x=>{const sg=cnpSuggest(x.poste+' '+(x.taches||'').slice(0,120));return {poste:x.poste,emp:x.emp,deb:x.deb,fin:x.fin,h:'',cnp:sg[0]?sg[0][0]:'',pays:x.lieu,taches:x.taches}});
-  const old=store.get('fxp',[]);store.set('fxp',ecr?xps:old.concat(xps.filter(n=>!old.some(o=>impN(o.poste)===impN(n.poste)&&impN(o.emp)===impN(n.emp)))));
+  const xps=R.xp.filter(x=>x.poste||x.emp).map(x=>{const sg=cnpSuggest(x.poste+' '+(x.taches||'').slice(0,120));return {poste:x.poste,emp:x.emp,deb:x.deb,fin:x.fin,h:'',cnp:sg[0]?sg[0][0]:'',pays:x.lieu,taches:x.taches,approx:x.approx&&!!x.deb,approxFin:x.approxFin&&!!x.fin}});
+  const old=store.get('fxp',[]);const meme=(o,n)=>impN(o.poste)===impN(n.poste)&&impN(o.emp)===impN(n.emp);
+  if(!ecr)old.forEach(o=>{const n=xps.find(z=>meme(o,z));if(n)['deb','fin','pays','taches','cnp'].forEach(k=>{if(!o[k]&&n[k]){o[k]=n[k];if(k==='deb'&&n.approx)o.approx=true}})}); /* complète sans écraser */
+  store.set('fxp',ecr?xps:old.concat(xps.filter(n=>!old.some(o=>meme(o,n)))));
   if(!f.cnp){const c=xps.find(x=>x.cnp);if(c)f.cnp=c.cnp}
   store.set('fiche',f);
   const c=cvGet();c.nom=[R.prenoms,R.nom].filter(Boolean).join(' ')||c.nom;['courriel','tel','linkedin','langues','logiciels'].forEach(k=>{if(R[k])c[k]=R[k]});
@@ -1988,7 +2008,7 @@ function impAppliquer(){
   store.set('cv',c);
   if($('#impQ')&&$('#impQ').checked){const a=q2Get();['fr','en','es','dip','exp'].forEach(k=>{if(N[k])a[k]=N[k]});const ag=ageGroup();if(ag)a.age=ag;store.set('quiz2',a)}
   try{const iso=impNat(R.natio);const l=loc();if(R.residIso&&!l.res)l.res=R.residIso;if(iso&&!l.nat)l.nat=iso;store.set('loc',l)}catch(e){}
-  IMP=null;location.hash='#bilan';toast('Profil rempli à partir de votre CV')}
+  IMP=null;location.hash='#verif';toast('Profil rempli : vérifiez et complétez')}
 
 /* --- bilan : ce que le profil permet --- */
 VIEWS.bilan=()=>{const f=fiche(),xp=sortedXp(),c=cvGet(),a=q2Get();const codes=[...new Set(xp.map(x=>x.cnp).filter(Boolean))].slice(0,4);
@@ -2171,6 +2191,277 @@ VIEWS.eepas=()=>{const st=store.get('eepas',{});const fait=EE_ET.filter((_,i)=>s
   <p class="small muted">Sources : pages officielles d'IRCC (vérifiées le 27 décembre 2026). Vérifiez toujours le site officiel avant une démarche.</p>`};
 function eeEt(i,v){const s=store.get('eepas',{});s[i]=v;store.set('eepas',s);route()}
 
+/* ---------- PARCOURS GUIDÉ, ACCUEIL PUBLIC, VÉRIFICATION DU PROFIL ---------- */
+const P_ETAPES=[
+ {id:'profil',t:'Mon profil',ic:'🪪',page:'verif',d:'Importez votre CV ou saisissez vos informations, puis vérifiez-les.'},
+ {id:'possib',t:'Mes possibilités',ic:'🧭',page:'possibilites',d:'Les programmes qui vous correspondent, et votre choix.'},
+ {id:'cv',t:'Mon CV canadien',ic:'📄',page:'cv',d:'Modèle, lettre de présentation et références.'},
+ {id:'emploi',t:'Trouver un emploi',ic:'💼',page:'emplois',d:'Offres liées à votre métier et suivi de vos candidatures.'},
+ {id:'preuves',t:'Mes preuves',ic:'🧾',page:'mespreuves',d:'Test de langue, diplômes, attestations, fonds.'},
+ {id:'demande',t:'Ma demande',ic:'📨',page:'mademande',d:'Le pas à pas du programme choisi, jusqu\'au dépôt.'},
+ {id:'suivi',t:'Mon suivi',ic:'📅',page:'monsuivi',d:'Journal de vos démarches, rappels et tirages.'}];
+const P_PAGE_ETAPE={verif:0,importcv:0,profil:0,possibilites:1,monplan:1,mesoptions:1,cv:2,lettre:2,emplois:3,employeurs:3,candidatures:3,mespreuves:4,preuves:4,mademande:5,mobfr:5,eepas:5,monsuivi:6};
+const P_PUBLIC=['accueil','compte','conditions','premium','recrutements'];
+const P_PROGS={mf:'Mobilité francophone',ee:'Entrée express',prov:'Programme d\'une province',nsp:'Je ne sais pas encore'};
+
+/* --- tâches types par code CNP (à cocher) --- */
+const TACHES_CAT={
+ '0':['Planifier et organiser les activités du service','Superviser, encadrer et évaluer le personnel','Établir et suivre le budget','Fixer des objectifs et suivre les résultats','Recruter et former le personnel','Représenter l\'organisation auprès des partenaires'],
+ '1':['Préparer et vérifier des documents, rapports et tableaux','Tenir à jour les dossiers et bases de données','Gérer la correspondance, les appels et les rendez-vous','Effectuer la facturation et la saisie comptable','Répondre aux clients et aux fournisseurs','Utiliser les logiciels de bureautique (Word, Excel)'],
+ '2':['Réaliser des analyses, essais et contrôles','Concevoir et appliquer des protocoles techniques','Collecter, traiter et interpréter des données','Rédiger des rapports techniques','Conseiller sur des solutions techniques','Appliquer les normes de qualité et de sécurité'],
+ '3':['Évaluer l\'état de santé des patients','Administrer des soins et des traitements','Tenir à jour les dossiers des patients','Informer et éduquer les patients et leur famille','Travailler en équipe avec le personnel soignant','Appliquer les règles d\'hygiène et de prévention'],
+ '4':['Préparer et donner des cours','Évaluer les élèves et suivre leurs progrès','Adapter les méthodes pédagogiques aux élèves','Communiquer avec les parents et la direction','Accompagner et conseiller les personnes','Préparer des rapports et des dossiers'],
+ '5':['Concevoir et produire des contenus','Préparer et animer des activités','Utiliser le matériel et les logiciels spécialisés','Respecter les délais et le budget','Travailler avec les clients et les partenaires','Promouvoir les activités et les événements'],
+ '6':['Accueillir, conseiller et servir les clients','Encaisser les paiements et tenir la caisse','Mettre en rayon et suivre les stocks','Préparer et servir les aliments et boissons','Assurer la propreté et l\'hygiène des lieux','Traiter les demandes et les plaintes des clients'],
+ '7':['Lire des plans, schémas et devis','Installer, réparer et entretenir les équipements','Utiliser des outils et des machines','Inspecter et tester le travail réalisé','Charger, décharger et manutentionner du matériel','Respecter les règles de santé et sécurité'],
+ '8':['Planifier et superviser la production (cultures ou élevage)','Surveiller la santé des animaux et appliquer la biosécurité','Préparer les rations et gérer l\'alimentation','Utiliser et entretenir le matériel agricole','Tenir les registres de production','Encadrer et former les ouvriers'],
+ '9':['Faire fonctionner et surveiller les machines de production','Contrôler la qualité des produits','Régler et entretenir les équipements','Respecter les procédures et les règles de sécurité','Tenir les registres de production','Coordonner le travail d\'une équipe']};
+const TACHES_CNP={
+ '82030':['Superviser et coordonner le travail des ouvriers agricoles','Planifier la production et le calendrier d\'alimentation des animaux','Surveiller la santé des animaux, les vaccinations et la biosécurité','Former et encadrer le personnel de la ferme','Commander les aliments, les médicaments et les fournitures','Tenir les registres de production et de performances'],
+ '85100':['Nourrir et abreuver les animaux','Nettoyer et désinfecter les bâtiments d\'élevage','Surveiller la santé des animaux et signaler les problèmes','Ramasser et trier les œufs','Aider aux vaccinations et aux traitements','Entretenir le matériel d\'élevage'],
+ '41220':['Préparer et donner des cours de mathématiques ou de sciences','Préparer, faire passer et corriger les évaluations','Suivre la progression des élèves et adapter l\'enseignement','Communiquer avec les parents et la direction','Participer aux conseils de classe et aux réunions','Encadrer les élèves pendant les activités'],
+ '65200':['Accueillir les clients et présenter le menu','Prendre les commandes et servir les plats et boissons','Encaisser les paiements','Dresser et débarrasser les tables','Respecter les règles d\'hygiène alimentaire','Répondre aux demandes des clients'],
+ '65201':['Préparer les plats simples et les ingrédients','Nettoyer la vaisselle, la cuisine et le matériel','Ranger les livraisons et les stocks','Respecter les règles d\'hygiène et de sécurité alimentaire','Aider les cuisiniers pendant le service'],
+ '65102':['Mettre en rayon et faire le facing des produits','Vérifier les dates et retirer les produits périmés','Faire les inventaires','Étiqueter les produits et les prix','Renseigner les clients','Ranger la réserve'],
+ '75101':['Charger et décharger les camions','Trier et préparer les colis et les commandes','Utiliser des transpalettes et des chariots','Vérifier les quantités et les bons de livraison','Ranger la marchandise dans l\'entrepôt','Respecter les règles de sécurité']};
+function pTachesPour(x){let code=(x.cnp||'').trim();if(!code){const s=cnpSuggest((x.poste||'')+' '+(x.taches||'').slice(0,80));code=s[0]?s[0][0]:''}
+  const L=(TACHES_CNP[code]||[]).concat(TACHES_CAT[code[0]]||[]);return {code,L:[...new Set(L)].slice(0,10)}}
+
+/* --- dates, trous et chevauchements --- */
+const pYM=s=>{const m=/^(\d{4})-(\d{2})/.exec(s||'');return m?(+m[1])*12+(+m[2])-1:null};
+const pMoisTxt=n=>{const y=Math.floor(n/12),m=n%12;return ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][m]+' '+y};
+function pNow(){const d=new Date();return d.getFullYear()*12+d.getMonth()}
+function pPeriodes(){return myXp().map((x,i)=>({i,x,a:pYM(x.deb),b:x.fin?pYM(x.fin):pNow()})).filter(p=>p.a!==null)}
+function pTrous(){const P=pPeriodes().sort((p,q)=>p.a-q.a);const T=[];let fin=null;
+  P.forEach(p=>{if(fin!==null&&p.a-fin>6)T.push({k:fin+'_'+p.a,de:fin,a:p.a});fin=fin===null?p.b:Math.max(fin,p.b)});
+  if(fin!==null&&pNow()-fin>6)T.push({k:fin+'_now',de:fin,a:pNow()});return T}
+function pChevauch(){const P=pPeriodes(),R=[];for(let u=0;u<P.length;u++)for(let v=u+1;v<P.length;v++){const p=P[u],q=P[v];if(Math.min(p.b,q.b)-Math.max(p.a,q.a)>=1)R.push([p,q])}return R}
+
+/* --- vérification du profil --- */
+function pXpNom(x){return [x.poste,x.emp].filter(Boolean).join(' – ')||'Expérience'}
+function vItems(){const f=fiche(),c=cvGet(),xp=myXp(),conf=store.get('verifConf',{}),tr=store.get('trous',{});const I=[];
+  const add=(k,lab,tag,ok,aconf)=>I.push({k,lab,tag,st:ok?(aconf?'conf':'ok'):'manque'});
+  add('nom','Prénom et nom','CV + dossier',!!(fullName()||c.nom));
+  add('courriel','Courriel','CV',!!(c.courriel||f.courriel));
+  add('tel','Téléphone','CV',!!(c.tel||f.tel));
+  add('ville','Ville où vous vivez','CV',!!(c.ville||f.resid));
+  add('titre','Titre du poste visé','CV',!!c.titre);
+  add('sommaire','Sommaire (2 ou 3 phrases)','CV',!!(c.sommaire||'').trim());
+  if(!xp.length)add('xpadd','Au moins une expérience','CV + dossier',false);
+  xp.forEach((x,i)=>{const n=pXpNom(x);
+    add('x'+i+'deb',n+' : date de début','CV + dossier',!!x.deb,x.approx&&!conf['x'+i+'deb']);
+    add('x'+i+'fin',n+' : date de fin ou « toujours en poste »','CV + dossier',true,(!x.fin||x.approxFin)&&!conf['x'+i+'fin']);
+    add('x'+i+'h',n+' : temps plein ou partiel, heures','Dossier',!!x.h);
+    add('x'+i+'taches',n+' : tâches','CV',!!(x.taches||'').trim());
+    add('x'+i+'pays',n+' : ville et pays','CV',!!x.pays)});
+  add('form','Diplôme le plus élevé','CV + dossier',(c.form||[]).some(d=>d.diplome));
+  add('langues','Langues parlées','CV',!!(c.langues||'').trim());
+  pTrous().forEach(t=>add('trou:'+t.k,'Période sans emploi : '+pMoisTxt(t.de)+' → '+(t.k.endsWith('_now')?'aujourd\'hui':pMoisTxt(t.a)),'Dossier',!!tr[t.k]));
+  return I}
+function vScore(){const I=vItems();const s=I.reduce((a,x)=>a+(x.st==='ok'?1:x.st==='conf'?.5:0),0);return {I,pct:I.length?Math.round(s/I.length*100):0,manque:I.filter(x=>x.st!=='ok').length}}
+function pProfilOk(){const c=cvGet();return !!(fullName()||c.nom)&&myXp().some(x=>x.deb&&(x.taches||'').trim())&&(c.form||[]).some(d=>d.diplome)&&!!(c.langues||'').trim()}
+
+/* --- état des étapes --- */
+function pPreuvesListe(p){const base=[['passeport','Passeport valide'],['diplomes','Diplômes et relevés de notes'],['attest','Attestations de travail ou lettres de référence (tâches, heures, dates)']];
+  if(p==='mf')return [['test','Résultat TEF Canada ou TCF Canada (oral au niveau NCLC 5 ou plus)'],['offre','Numéro d\'offre d\'emploi à 7 chiffres donné par l\'employeur'],['cvfr','CV canadien et lettre de présentation'],...base,['photo','Photo au format IRCC (si demandée)']];
+  if(p==='ee')return [['test','Test de langue approuvé (TEF/TCF Canada, IELTS, CELPIP)'],['ede','Évaluation des diplômes (EDE)'],['fonds','Preuve de fonds (relevés bancaires récents)'],...base,['police','Certificats de police (quand IRCC les demande)'],['medical','Examen médical (quand IRCC le demande)']];
+  if(p==='prov')return [['volet','Volet de la province choisi et conditions lues'],['test','Test de langue (niveau demandé par la province)'],['ede','Évaluation des diplômes, si le volet la demande'],['fonds','Preuve de fonds'],...base];
+  return base}
+function pEtat(){const p=store.get('progChoisi',''),pr=store.get('mespreuves',{}),dm=store.get('demande',{});
+  const L=pPreuvesListe(p);
+  const ok=[pProfilOk(),!!p,!!store.get('cvFait',false),store.get('cands',[]).length>0||!!store.get('offreOk',false),!!p&&L.every(([k])=>pr[k]),!!dm.depose||(p==='mf'&&!!store.get('mobfr',{})[5]),false];
+  const prem=ok.findIndex(x=>!x);return P_ETAPES.map((e,i)=>({...e,i,ok:ok[i],cour:i===prem,verrou:prem>=0&&i>prem}))}
+function pProchaine(){const E=pEtat();const e=E.find(x=>x.cour)||E[6];let action=e.d;
+  if(e.id==='profil'){const v=vScore();const q=v.I.find(x=>x.st!=='ok'&&!store.get('verifSkip',{})[x.k]);action=myXp().length?(q?'À compléter : '+q.lab:'Vérifiez votre profil'):'Importez votre CV ou saisissez votre première expérience'}
+  if(e.id==='possib')action='Choisissez le programme qui vous correspond';
+  if(e.id==='cv')action='Choisissez un modèle et téléchargez votre CV canadien';
+  if(e.id==='emploi')action='Enregistrez une première offre d\'emploi';
+  if(e.id==='preuves'){const pr=store.get('mespreuves',{});const m=pPreuvesListe(store.get('progChoisi','')).find(([k])=>!pr[k]);if(m)action='À préparer : '+m[1]}
+  return {e,action}}
+
+/* --- page publique (avant connexion) --- */
+function pBienvenue(){setTimeout(async()=>{if(typeof EE!=='undefined'&&!EE&&typeof eeLoad==='function'){await eeLoad();if((location.hash||'#accueil')==='#accueil'&&!mpConnecte())route()}},0);
+  let tir='';try{if(EE&&EE.length){const r=EE[0];tir=`<div class="card"><h3>📣 Dernier tirage Entrée express</h3><p style="margin:0">${esc(r.d||'')} · <b>${esc(r.nom||'')}</b>${r.crs?' · seuil <b>'+r.crs+' points</b>':''}${r.nb?' · '+r.nb+' invitations':''}</p><div class="btns"><a class="btn sm ghost" href="#recrutements">Voir tous les tirages</a></div></div>`}}catch(e){}
+  return `<div class="hero" style="padding:26px 20px"><h1 style="margin:0 0 8px">Préparez votre projet Canada, étape par étape.</h1>
+   <p style="margin:0 0 14px;opacity:.95">Une seule application pour savoir quoi faire, dans quel ordre, avec les liens officiels.</p>
+   <div class="btns"><a class="btn" style="background:#fff;color:#8e0b21" href="#compte" onclick="mpEcran='inscription'">Commencer gratuitement</a><a class="btn" style="background:transparent;border:2px solid #fff;color:#fff" href="#compte" onclick="mpEcran='connexion'">Se connecter</a></div></div>
+  <div class="grid g3" style="margin-bottom:12px">
+   <div class="card"><div class="ic" style="font-size:26px">📄</div><h3 style="margin:6px 0">Votre CV canadien</h3><p class="small muted" style="margin:0">Importez votre CV actuel : l'application le lit, vous pose les questions qui manquent et crée le CV au format canadien.</p></div>
+   <div class="card"><div class="ic" style="font-size:26px">🧭</div><h3 style="margin:6px 0">Les programmes pour vous</h3><p class="small muted" style="margin:0">Mobilité francophone, Entrée express, provinces : ce qui correspond à votre profil, expliqué simplement.</p></div>
+   <div class="card"><div class="ic" style="font-size:26px">💼</div><h3 style="margin:6px 0">Des offres d'emploi</h3><p class="small muted" style="margin:0">Des employeurs qui recrutent à l'étranger, classés par métier et mis à jour chaque semaine.</p></div></div>
+  ${tir}
+  <div class="card"><h3>Comment ça marche ?</h3><ol class="small" style="margin:0;padding-left:20px;line-height:1.7"><li>Vous créez votre compte (adresse e-mail, puis un code de confirmation).</li><li>Vous importez votre CV ou vous remplissez votre profil.</li><li>L'application vous montre votre parcours et la prochaine étape à faire.</li></ol></div>`}
+
+/* --- accueil connecté : mon parcours --- */
+let tourI=0;
+const P_TOUR=[['🗺️','Voici votre parcours','7 étapes, dans l\'ordre, de votre profil jusqu\'au suivi de votre demande. Chaque étape se coche toute seule quand elle est faite.'],
+ ['🪪','Commencez par votre profil','Importez votre CV ou saisissez vos expériences. Tout le reste (CV, lettre, programmes) se remplit à partir de votre profil.'],
+ ['🧰','Les outils sont dans « Ressources »','Tirages en direct, calculateurs, provinces, tests de langue : tout reste accessible à tout moment, sans suivre l\'ordre.']];
+function pTour(){if(store.get('tourVu',false))return '';const [ic,t,d]=P_TOUR[tourI];
+  return `<div class="ptour"><div class="ptourbox"><div style="font-size:40px">${ic}</div><h2 style="margin:6px 0">${t}</h2><p class="muted">${d}</p>
+   <div class="ptdots">${P_TOUR.map((_,i)=>`<i class="${i===tourI?'on':''}"></i>`).join('')}</div>
+   <div class="btns" style="justify-content:center">${tourI<P_TOUR.length-1?`<button class="btn ghost" onclick="store.set('tourVu',true);route()">Passer</button><button class="btn red" onclick="tourI++;route()">Suivant</button>`:`<button class="btn red" onclick="store.set('tourVu',true);location.hash='#verif'">Commencer par mon profil</button>`}</div></div></div>`}
+function pParcours(){const E=pEtat(),{e,action}=pProchaine();const nb=E.filter(x=>x.ok).length;const nom=(fiche().prenoms||(MP&&MP.profil&&MP.profil.nom)||'').split(' ')[0];
+  return `${pTour()}<div class="hero"><h1 style="margin:0 0 4px">${nom?'Bonjour '+esc(nom)+' 👋':'Mon parcours'}</h1><p style="margin:0">${nb} étape${nb>1?'s':''} sur 6 terminée${nb>1?'s':''}</p><div class="bar"><i style="width:${Math.round(nb/6*100)}%"></i></div></div>
+  <div class="card pnextcard"><div class="small muted">Prochaine étape · ${e.i+1}. ${esc(e.t)}</div><div style="font-size:17px;font-weight:700;margin:4px 0 10px">${esc(action)}</div><a class="btn red" href="#${e.page}">Continuer →</a></div>
+  <div class="psteps">${E.map(x=>`<div class="pstep ${x.ok?'ok':x.cour?'cour':x.verrou?'lock':''}"><div class="pnum">${x.ok?'✓':x.verrou?'🔒':x.i+1}</div>
+    <div class="ptxt"><b>${x.ic} ${esc(x.t)}</b><div class="small muted">${esc(x.d)}</div>${x.verrou?`<div class="small" style="margin-top:4px">Terminez d'abord l'étape ${E.find(y=>y.cour).i+1}. <a href="#${x.page}">Voir quand même</a></div>`:''}</div>
+    ${x.verrou?'':`<a class="btn sm ${x.cour?'red':'ghost'}" href="#${x.page}">${x.ok?'Revoir':'Ouvrir'}</a>`}</div>`).join('')}</div>
+  <p class="small muted center" style="margin-top:14px">Tous les outils (tirages, calculateurs, provinces, tests de langue) sont dans <a href="#ressources">Ressources</a>.</p>`}
+
+/* --- vérification du profil + questions une par une --- */
+let VQK=null;
+function vQuestions(){const sk=store.get('verifSkip',{});return vItems().filter(x=>x.st!=='ok'&&!sk[x.k])}
+function vQHtml(k){const f=fiche(),c=cvGet(),xp=myXp();const I=(id,v,ph,t)=>`<input id="${id}" type="${t||'text'}" value="${esc(v||'')}" placeholder="${esc(ph||'')}">`;
+  const m=/^x(\d+)(deb|fin|h|taches|pays)$/.exec(k);
+  if(m){const i=+m[1],x=xp[i]||{},n=esc(pXpNom(x));
+    if(m[2]==='deb')return `<p class="vq">Chez <b>${n}</b>, vous avez commencé en quel mois ?</p>${x.approx?'<p class="small muted">Votre CV indique seulement l\'année : précisez le mois.</p>':''}${I('vq1',x.deb,'','month')}`;
+    if(m[2]==='fin'&&x.approxFin)return `<p class="vq">Chez <b>${n}</b>, vous avez terminé en quel mois ?</p><p class="small muted">Votre CV indique seulement l'année.</p><label class="cgu"><input type="radio" name="vqf" value="encours"> <span>En fait, toujours en poste</span></label><label class="cgu"><input type="radio" name="vqf" value="fini" checked> <span>Terminé en :</span></label>${I('vq1',x.fin,'','month')}`;
+    if(m[2]==='fin')return `<p class="vq">Chez <b>${n}</b>, êtes-vous toujours en poste ?</p><label class="cgu"><input type="radio" name="vqf" value="encours" ${x.fin?'':'checked'}> <span>Oui, toujours en poste</span></label><label class="cgu"><input type="radio" name="vqf" value="fini" ${x.fin?'checked':''}> <span>Non, j'ai terminé en :</span></label>${I('vq1',x.fin,'','month')}`;
+    if(m[2]==='h'){const tp=x.tp||'';return `<p class="vq">Chez <b>${n}</b> : temps plein ou temps partiel ?</p><div class="filters" style="margin:0 0 8px"><label class="chip"><input type="radio" name="vqtp" value="plein" ${tp==='plein'?'checked':''}> Temps plein</label><label class="chip"><input type="radio" name="vqtp" value="partiel" ${tp==='partiel'?'checked':''}> Temps partiel</label></div><label>Heures par semaine</label>${I('vq1',x.h,'Ex. : 40','number')}${pChevauch().some(([p,q])=>p.i===i||q.i===i)?'<p class="small note info" style="margin-top:8px">Ce poste a eu lieu en même temps qu\'un autre : indiquez les heures réelles de chacun. Un agent d\'immigration le vérifiera.</p>':''}`}
+    if(m[2]==='taches'){const {code,L}=pTachesPour(x);const deja=(x.taches||'').split('\n').map(s=>s.trim()).filter(Boolean);
+      return `<p class="vq">Chez <b>${n}</b>, quelles étaient vos tâches ?</p>${L.length?`<p class="small muted">Tâches courantes${code?' pour le code CNP '+code+' ('+esc(cnpTitle(code))+')':''} : cochez seulement celles que vous avez vraiment faites.</p>${L.map((t,j)=>`<label class="cgu"><input type="checkbox" class="vqt" value="${esc(t)}" ${deja.includes(t)?'checked':''}> <span>${esc(t)}</span></label>`).join('')}`:''}
+       <label style="margin-top:8px">Vos tâches à vous (une par ligne, avec des chiffres si possible)</label><textarea id="vq1" rows="4" placeholder="Ex. : Formulé les rations de 5 000 poules pondeuses">${esc(deja.filter(t=>!L.includes(t)).join('\n'))}</textarea>`}
+    if(m[2]==='pays')return `<p class="vq">Chez <b>${n}</b>, dans quelle ville et quel pays ?</p>${I('vq1',x.pays,'Ex. : Lomé, Togo')}`}
+  if(k.startsWith('trou:')){const t=pTrous().find(z=>'trou:'+z.k===k);if(!t)return '';const v=store.get('trous',{})[t.k]||'';
+    return `<p class="vq">Que faisiez-vous entre <b>${pMoisTxt(t.de)}</b> et <b>${t.k.endsWith('_now')?'aujourd\'hui':pMoisTxt(t.a)}</b> ?</p><p class="small muted">Pas sur le CV : IRCC demande tout votre parcours sans période vide. Si vous travailliez, ajoutez plutôt l'expérience.</p>
+     ${['Études','Recherche d\'emploi','Travail non listé ici','Autre activité (famille, projet, voyage…)'].map(o=>`<label class="cgu"><input type="radio" name="vqtr" value="${o}" ${v.startsWith(o)?'checked':''}> <span>${o}</span></label>`).join('')}<label>Précision (facultatif)</label>${I('vq1',v.includes(' : ')?v.split(' : ').slice(1).join(' : '):'','Ex. : Master à l\'Université de Lomé')}`}
+  switch(k){
+   case 'nom':return `<p class="vq">Votre prénom et votre nom ?</p><div class="row"><div><label>Prénom(s)</label>${I('vq1',f.prenoms)}</div><div><label>Nom</label>${I('vq2',f.nom)}</div></div>`;
+   case 'courriel':return `<p class="vq">Votre adresse e-mail ?</p>${I('vq1',c.courriel||f.courriel||(MP&&MP.profil&&MP.profil.email)||'','nom@exemple.com','email')}`;
+   case 'tel':return `<p class="vq">Votre numéro de téléphone (avec l'indicatif du pays) ?</p>${I('vq1',c.tel||f.tel,'+33 6 12 34 56 78','tel')}`;
+   case 'ville':return `<p class="vq">Dans quelle ville vivez-vous aujourd'hui ?</p>${I('vq1',c.ville||f.resid,'Ex. : Dammarie-les-Lys, France')}<p class="small muted">Le CV reste général : pas besoin de choisir une province.</p><label class="cgu"><input type="checkbox" id="vq2" ${c.dispo!==false?'checked':''}> <span>Ajouter sur le CV : « Disponible pour s'établir partout au Canada »</span></label>`;
+   case 'titre':{const S=[...new Set(xp.map(x=>x.poste).concat(xp.map(x=>cnpTitle(x.cnp))).filter(Boolean))].slice(0,5);return `<p class="vq">Quel poste visez-vous au Canada ?</p><p class="small muted">Il s'affiche sous votre nom. Un seul titre, celui des offres que vous visez.</p>${I('vq1',c.titre,'Ex. : Superviseur de production avicole')}${S.length?`<div class="filters" style="margin-top:6px">${S.map(s=>`<button type="button" class="chip" onclick="$('#vq1').value=this.textContent">${esc(s)}</button>`).join('')}</div>`:''}`}
+   case 'sommaire':return `<p class="vq">Votre sommaire : 2 ou 3 phrases sur votre profil</p><textarea id="vq1" rows="4">${esc(c.sommaire||'')}</textarea><div class="btns"><button type="button" class="btn sm ghost" onclick="$('#vq1').value=vSommaireAuto()">Proposer un texte</button></div><p class="small muted">Relisez et corrigez le texte proposé : il doit rester vrai.</p>`;
+   case 'xpadd':return `<p class="vq">Ajoutez votre expérience la plus récente</p><div class="row"><div><label>Poste</label>${I('vq1','','Ex. : Responsable de provenderie')}</div><div><label>Employeur</label>${I('vq2','','Ex. : Agrigold')}</div></div><div class="row"><div><label>Début</label>${I('vq3','','','month')}</div><div><label>Fin (vide si en cours)</label>${I('vq4','','','month')}</div></div><p class="small muted">Vous pourrez en ajouter d'autres ensuite. Ou <a href="#importcv">importez votre CV</a> pour tout remplir d'un coup.</p>`;
+   case 'form':return `<p class="vq">Votre diplôme le plus élevé ?</p><label>Diplôme, en toutes lettres</label>${I('vq1','','Ex. : Licence professionnelle en agronomie')}<div class="row"><div><label>Établissement</label>${I('vq2','','Ex. : Université de Lomé (Togo)')}</div><div><label>Années</label>${I('vq3','','Ex. : 2016-2021')}</div></div>`;
+   case 'langues':return `<p class="vq">Quelles langues parlez-vous, et à quel niveau ?</p>${I('vq1',c.langues,'Ex. : Français (langue maternelle), anglais (intermédiaire)')}<div class="filters" style="margin-top:6px">${['Français (langue maternelle)','Français (courant)','Anglais (intermédiaire)','Anglais (courant)','Anglais (notions)'].map(s=>`<button type="button" class="chip" onclick="const e=$('#vq1');e.value=(e.value?e.value+', ':'')+this.textContent">${s}</button>`).join('')}</div><p class="small muted">Pour le CV, votre niveau suffit. Un résultat de test (TEF, TCF) sera demandé plus tard pour le dossier, pas pour le CV.</p>`}
+  return ''}
+function vSommaireAuto(){const c=cvGet(),xp=sortedXp();let mois=0;pPeriodes().forEach(p=>mois+=Math.max(1,p.b-p.a+1));const ans=Math.max(1,Math.round(mois/12));
+  const t=c.titre||(xp[0]&&xp[0].poste)||'Professionnel';const dip=((c.form||[]).find(d=>d.diplome)||{}).diplome;
+  return `${t} avec ${ans} an${ans>1?'s':''} d'expérience${xp[0]&&xp[0].emp?', dernièrement chez '+xp[0].emp:''}.${dip?' Titulaire d\''+dip.charAt(0).toLowerCase()+dip.slice(1)+'.':''} ${/(fran)/i.test(c.langues||'')?'Francophone, admissible au permis Mobilité francophone : aucune EIMT requise pour l\'employeur.':''}`.replace(/\s+/g,' ').trim()}
+function vSave(k){const f=fiche(),c=cvGet(),xp=myXp(),g=id=>{const e=$('#'+id);return e?e.value.trim():''};const conf=store.get('verifConf',{});
+  const m=/^x(\d+)(deb|fin|h|taches|pays)$/.exec(k);
+  if(m){const i=+m[1],x=xp[i];if(!x)return;
+    if(m[2]==='deb'){if(!g('vq1'))return toast('Choisissez le mois et l\'année');x.deb=g('vq1');delete x.approx}
+    if(m[2]==='fin'){const r=(document.querySelector('input[name=vqf]:checked')||{}).value;if(r==='fini'){if(!g('vq1'))return toast('Indiquez le mois de fin');x.fin=g('vq1')}else x.fin='';delete x.approxFin}
+    if(m[2]==='h'){const tp=(document.querySelector('input[name=vqtp]:checked')||{}).value;if(!g('vq1'))return toast('Indiquez le nombre d\'heures par semaine');x.h=g('vq1');if(tp)x.tp=tp}
+    if(m[2]==='taches'){const ch=[...document.querySelectorAll('.vqt:checked')].map(e=>e.value);const lib=g('vq1').split('\n').map(s=>s.trim()).filter(Boolean);const all=[...new Set(ch.concat(lib))];if(!all.length)return toast('Cochez ou écrivez au moins une tâche');x.taches=all.join('\n')}
+    if(m[2]==='pays'){if(!g('vq1'))return toast('Indiquez la ville et le pays');x.pays=g('vq1')}
+    store.set('fxp',xp)}
+  else if(k.startsWith('trou:')){const r=(document.querySelector('input[name=vqtr]:checked')||{}).value;if(!r)return toast('Choisissez une réponse');const tr=store.get('trous',{});tr[k.slice(5)]=r+(g('vq1')?' : '+g('vq1'):'');store.set('trous',tr)}
+  else switch(k){
+   case 'nom':if(!g('vq2'))return toast('Indiquez votre nom');f.prenoms=g('vq1');f.nom=g('vq2');store.set('fiche',f);break;
+   case 'courriel':if(!/@/.test(g('vq1')))return toast('Adresse e-mail incomplète');c.courriel=g('vq1');store.set('cv',c);break;
+   case 'tel':if(g('vq1').replace(/\D/g,'').length<8)return toast('Numéro incomplet');c.tel=g('vq1');store.set('cv',c);break;
+   case 'ville':if(!g('vq1'))return toast('Indiquez votre ville');c.ville=g('vq1');c.dispo=!!($('#vq2')&&$('#vq2').checked);store.set('cv',c);break;
+   case 'titre':if(!g('vq1'))return toast('Indiquez le poste visé');c.titre=g('vq1');store.set('cv',c);break;
+   case 'sommaire':if(g('vq1').length<20)return toast('Écrivez au moins une phrase');c.sommaire=g('vq1');store.set('cv',c);break;
+   case 'xpadd':if(!g('vq1'))return toast('Indiquez le poste');xp.push({poste:g('vq1'),emp:g('vq2'),deb:g('vq3'),fin:g('vq4'),h:'',cnp:(cnpSuggest(g('vq1'))[0]||[''])[0],pays:'',taches:''});store.set('fxp',xp);break;
+   case 'form':if(!g('vq1'))return toast('Indiquez le diplôme');c.form=(c.form||[]).filter(d=>d.diplome);c.form.unshift({diplome:g('vq1'),etab:g('vq2'),annees:g('vq3')});store.set('cv',c);break;
+   case 'langues':if(!g('vq1'))return toast('Indiquez au moins une langue');c.langues=g('vq1');store.set('cv',c);break}
+  conf[k]=true;store.set('verifConf',conf);VQK=null;toast('Enregistré');route()}
+function vPlusTard(k){const s=store.get('verifSkip',{});s[k]=true;store.set('verifSkip',s);VQK=null;route()}
+VIEWS.verif=()=>{const v=vScore(),Q=vQuestions(),sk=store.get('verifSkip',{});const nSk=Object.keys(sk).filter(k=>v.I.some(x=>x.k===k&&x.st!=='ok')).length;
+  if(!Q.some(q=>q.k===VQK))VQK=Q[0]?Q[0].k:null;const ix=Q.findIndex(q=>q.k===VQK);
+  const ch=pChevauch();const ico={ok:'✅',conf:'⚠️',manque:'❌'};
+  const vide=!myXp().length&&!fullName();
+  return `<h1>Mon profil</h1><p class="lead">Tout part d'ici : votre CV, votre lettre et vos programmes se remplissent avec ces informations. Une seule fiche, mise à jour partout.</p>
+  <div class="hero" style="padding:14px 16px"><b>Profil complet à ${v.pct} %</b><div class="bar" style="margin-top:8px"><i style="width:${v.pct}%"></i></div><div class="small" style="margin-top:6px">${v.manque?v.manque+' information'+(v.manque>1?'s':'')+' à compléter ou à confirmer':'Tout est complet 🎉'}</div></div>
+  ${vide?`<div class="card"><h3>Par où commencer ?</h3><p class="small muted">Le plus rapide : importer votre CV actuel. L'application le lit, puis vous pose seulement les questions qui manquent.</p><div class="btns"><a class="btn red" href="#importcv">📥 Importer mon CV</a><button class="btn ghost" onclick="VQK='xpadd';document.getElementById('vqcard').scrollIntoView({behavior:'smooth'})">Je saisis moi-même</button></div></div>`:''}
+  <div class="card vqcard" id="vqcard">${VQK?`<div class="small muted">Question ${ix+1} sur ${Q.length}</div>${vQHtml(VQK)}<div class="btns"><button class="btn red" onclick="vSave('${VQK}')">Enregistrer</button><button class="btn ghost" onclick="vPlusTard('${VQK}')">Je ne sais pas / plus tard</button></div>`:`<h3 style="margin:0">Aucune question en attente ✅</h3>${nSk?`<p class="small muted">${nSk} question${nSk>1?'s':''} mise${nSk>1?'s':''} de côté. <a href="javascript:store.set('verifSkip',{});route()">Y répondre maintenant</a></p>`:''}`}</div>
+  ${ch.length?`<div class="note warn"><b>Postes en même temps :</b> ${ch.map(([p,q])=>`${esc(pXpNom(p.x))} et ${esc(pXpNom(q.x))} (${p.x.h||'?'} h + ${q.x.h||'?'} h par semaine)`).join(' ; ')}. C'est possible, mais un agent d'immigration le remarquera : indiquez les heures réelles de chaque poste et gardez des preuves (emplois du temps, attestations).</div>`:''}
+  <div class="card"><h3>Ce que contient votre profil</h3><p class="small muted">« CV » : s'affiche sur le CV. « Dossier » : sert pour votre demande d'immigration, pas sur le CV.</p>
+   ${v.I.map(x=>`<div class="vline ${x.st}"><span>${ico[x.st]}</span><span class="vlab">${esc(x.lab)}</span><span class="badge">${x.tag}</span>${x.st!=='ok'?`<button class="btn sm ghost" onclick="VQK='${x.k}';delete (window._s=store.get('verifSkip',{}))['${x.k}'];store.set('verifSkip',window._s);route();setTimeout(()=>document.getElementById('vqcard').scrollIntoView({behavior:'smooth'}),60)">${x.st==='conf'?'Confirmer':'Compléter'}</button>`:''}</div>`).join('')}
+   <p class="small muted" style="margin-top:10px">Pour le Canada, l'application ne met jamais sur le CV : photo, âge, date de naissance, nationalité ni état civil.</p>
+   <div class="btns"><a class="btn sm ghost" href="#importcv">📥 Importer un autre CV</a><a class="btn sm ghost" href="#profil">Fiche complète (toutes les expériences)</a></div></div>`};
+
+/* --- étape 2 : mes possibilités --- */
+function pDos(k,v){const d=store.get('dossier',{});d[k]=v;store.set('dossier',d);route()}
+VIEWS.possibilites=()=>{const a=q2Get(),d=store.get('dossier',{}),ch=store.get('progChoisi','');const fr=a.fr==='fort'||a.fr==='moyen'||/fran/i.test(cvGet().langues||'');
+  const opt=(k,v,t)=>`<button class="chip ${d[k]===v?'on':''}" onclick="pDos('${k}','${v}')">${t}</button>`;
+  const C=[['mf','🍁','Mobilité francophone','Permis de travail pour un poste hors Québec, sans EIMT pour l\'employeur. Il faut une offre d\'emploi et un français oral au niveau NCLC 5.',fr,'#mobfr'],
+   ['ee','🚀','Entrée express','Résidence permanente directe, avec un classement par points. Il faut un test de langue, une évaluation des diplômes (EDE) et des fonds.',false,'#eepas'],
+   ['prov','🗺️','Programme d\'une province','Chaque province a ses volets, souvent liés à un métier en demande ou à une offre d\'emploi.',false,'#provinces'],
+   ['nsp','🤔','Je ne sais pas encore','« Mon plan Canada » analyse votre situation et vous propose l\'ordre à suivre.',false,'#monplan']];
+  return `<h1>Mes possibilités</h1><p class="lead">Les questions de cette page servent à votre dossier d'immigration, pas à votre CV.</p>
+  <div class="card"><h3>Votre situation</h3>
+   <p style="margin:6px 0 4px">Avez-vous passé un test de français reconnu (TEF Canada ou TCF Canada) ?</p><div class="filters" style="margin:0">${opt('test','oui','Oui')}${opt('test','prevu','Pas encore, c\'est prévu')}${opt('test','non','Non')}</div>
+   ${d.test==='oui'?`<label style="margin-top:8px">Votre niveau NCLC à l'oral (si vous le connaissez)</label><input value="${esc(d.nclc||'')}" onchange="pDos('nclc',this.value)" placeholder="Ex. : 7">`:''}
+   ${d.test&&d.test!=='oui'?`<p class="small note info" style="margin-top:8px">Pas de problème pour avancer : votre CV ne change pas. Le test sera demandé au moment de la demande de permis. Pour la Mobilité francophone, IRCC demande de prouver le niveau NCLC 5 à l'oral. <a href="#langues">Où passer le test</a></p>`:''}
+   <p style="margin:12px 0 4px">Avez-vous fait évaluer votre diplôme (EDE) ?</p><div class="filters" style="margin:0">${opt('ede','oui','Oui')}${opt('ede','encours','En cours')}${opt('ede','non','Non')}</div>
+   ${d.ede==='non'?`<p class="small note info" style="margin-top:8px">Votre CV indique simplement votre diplôme et le pays. L'EDE est obligatoire pour Entrée express, pas pour la Mobilité francophone.</p>`:''}</div>
+  <h2>Choisissez votre voie</h2>${fr?'<p class="small muted">Recommandé pour vous : la Mobilité francophone, puis la résidence permanente après une expérience au Canada.</p>':''}
+  ${C.map(([k,ic,t,dsc,rec,lien])=>`<div class="card pchoix ${ch===k?'on':''}"><div style="display:flex;gap:10px;align-items:flex-start"><div style="font-size:26px">${ic}</div><div style="flex:1"><b>${t}</b>${rec?' <span class="badge ok">Recommandé</span>':''}${ch===k?' <span class="badge ok">Votre choix</span>':''}<p class="small muted" style="margin:4px 0 0">${dsc}</p></div></div>
+   <div class="btns"><button class="btn sm ${ch===k?'':'red'}" onclick="store.set('progChoisi','${k}');toast('Choix enregistré');route()">${ch===k?'Choisi ✓':'Je choisis cette voie'}</button><a class="btn sm ghost" href="${lien}">En savoir plus</a></div></div>`).join('')}
+  <p class="small muted">Vous pourrez changer de choix à tout moment.</p>`};
+
+/* --- hubs --- */
+const pTile=(h,ic,t,d,x)=>`<a class="tile" href="${h}"><div class="ic">${ic}</div><b>${t}</b><span>${d}${x||''}</span></a>`;
+const pPremTag=()=>typeof mpPrem==='function'&&!mpPrem()?' 🔒 Premium':'';
+VIEWS.moncv=()=>{const v=vScore();return `<h1>Mon CV</h1><p class="lead">Votre profil remplit automatiquement le CV, la lettre et les références.</p><div class="grid g2">
+  ${pTile('#verif','🪪','Mon profil',`Complet à ${v.pct} %. ${v.manque?v.manque+' information(s) à compléter.':'Tout est prêt.'}`)}
+  ${pTile('#importcv','📥','Importer mon CV','PDF ou Word : l\'application lit votre CV et complète votre profil sans effacer ce que vous avez confirmé.')}
+  ${pTile('#cv','📄','Mon CV canadien','3 modèles au format canadien, en Word ou PDF. Références à la fin de la page.',pPremTag())}
+  ${pTile('#lettre','✉️','Ma lettre de présentation','Une lettre adaptée à chaque offre, prête à télécharger.',pPremTag())}</div>`};
+VIEWS.emplois=()=>{const n=store.get('cands',[]).length,ok=store.get('offreOk',false);return `<h1>Emplois</h1><p class="lead">Pour la Mobilité francophone, une offre d'emploi d'un employeur hors Québec est indispensable.</p><div class="grid g2">
+  ${pTile('#employeurs','🏢','Employeurs qui recrutent','Offres ouvertes aux candidats étrangers, triées par code CNP, mises à jour chaque semaine.',pPremTag())}
+  ${pTile('#candidatures','📋','Mes candidatures',n?n+' candidature(s) suivie(s).':'Suivez chaque offre envoyée et sa réponse.',pPremTag())}
+  ${pTile('#emploi','💡','Où et comment chercher','Sites officiels, salons de recrutement, entrevue.')}
+  ${pTile('#emploimonde','🌐','Emploi dans d\'autres pays','Sites officiels et employeurs, pays par pays.')}</div>
+  <div class="card"><label class="cgu" style="margin:0"><input type="checkbox" ${ok?'checked':''} onchange="store.set('offreOk',this.checked);route()"> <span>J'ai trouvé une offre d'emploi (ou j'en ai enregistré une ailleurs)</span></label></div>`};
+const P_RES=[['Canada',[['monplan','🎯','Mon plan Canada'],['recrutements','📣','Tirages et recrutements'],['mobfr','🍁','Mobilité francophone'],['eepas','🚀','Entrée express pas à pas'],['provinces','🗺️','Provinces'],['programmes','📚','Programmes'],['nouveautes','🆕','Nouveautés 2026'],['orientation','🧭','Orientation Canada'],['demarches','📝','Formulaires expliqués']]],
+ ['Calculateurs et tests',[['scg','🧮','Points Entrée express'],['cnp','🔎','Mon code CNP'],['langues','🗣️','Tests de langue et entraînement'],['mesoptions','🌍','Mes options par pays']]],
+ ['Préparer son dossier',[['profil','🪪','Fiche profil complète'],['preuves','🧾','Attestations de travail'],['carnet','🗂️','Carnet de documents'],['route','🗺️','Feuille de route'],['budget','💰','Budget']]],
+ ['Autres pays et études',[['pays','🌍','Pays et voies'],['france','🇫🇷','France pas à pas'],['bourses','🎓','Bourses'],['etudes','🏫','Études'],['emploimonde','🌐','Emploi à l\'étranger']]],
+ ['Aide',[['guides','📘','Guides d\'installation'],['evenements','📅','Événements'],['securite','🛡️','Anti-arnaque'],['communaute','👥','Communauté'],['liens','🔗','Liens officiels'],['donnees','💾','Mes données']]]];
+const pRessAncien=VIEWS.ressources;VIEWS.liens=pRessAncien;
+VIEWS.ressources=()=>`<h1>Ressources</h1><p class="lead">Tous les outils, accessibles à tout moment, sans suivre l'ordre du parcours.</p>
+ ${P_RES.map(([g,L])=>`<h2>${g}</h2><div class="grid g3">${L.filter(([id])=>VIEWS[id]).map(([id,ic,t])=>`<a class="tile tilesm" href="#${id}"><div class="ic">${ic}</div><b>${t}</b></a>`).join('')}</div>`).join('')}`;
+
+/* --- étapes 5, 6, 7 --- */
+VIEWS.mespreuves=()=>{const p=store.get('progChoisi',''),pr=store.get('mespreuves',{}),L=pPreuvesListe(p);const n=L.filter(([k])=>pr[k]).length;
+  return `<h1>Mes preuves</h1><p class="lead">Les documents à réunir pour ${p?'<b>'+P_PROGS[p]+'</b>':'votre demande'}. Cochez chaque document prêt.</p>
+  ${p?'':'<div class="note warn">Choisissez d\'abord votre voie dans <a href="#possibilites">Mes possibilités</a> : la liste s\'adapte au programme.</div>'}
+  <div class="hero" style="padding:14px 16px"><b>${n} sur ${L.length} prêts</b><div class="bar" style="margin-top:8px"><i style="width:${Math.round(n/L.length*100)}%"></i></div></div>
+  <div class="card">${L.map(([k,t])=>`<label class="cgu"><input type="checkbox" ${pr[k]?'checked':''} onchange="const o=store.get('mespreuves',{});o['${k}']=this.checked;store.set('mespreuves',o);route()"> <span>${t}</span></label>`).join('')}</div>
+  <div class="btns"><a class="btn sm ghost" href="#preuves">Modèles d'attestation de travail</a><a class="btn sm ghost" href="#langues">Tests de langue</a><a class="btn sm ghost" href="#carnet">Carnet de documents</a></div>`};
+VIEWS.mademande=()=>{const p=store.get('progChoisi',''),dm=store.get('demande',{});const set=(k,v)=>`const o=store.get('demande',{});o['${k}']=${v};store.set('demande',o);route()`;
+  const G={mf:['#mobfr','Mobilité francophone pas à pas','L\'employeur dépose l\'offre (code C16), puis vous faites la demande de permis en ligne dans votre compte IRCC.'],ee:['#eepas','Entrée express pas à pas','Créez votre profil Entrée express, puis attendez une invitation lors d\'un tirage.'],prov:['#provinces','Provinces','Suivez la procédure du volet choisi sur le site officiel de la province.'],nsp:['#monplan','Mon plan Canada','Choisissez d\'abord votre voie.']}[p]||['#possibilites','Mes possibilités','Choisissez d\'abord votre voie.'];
+  return `<h1>Ma demande</h1><p class="lead">${G[2]}</p><div class="btns"><a class="btn red" href="${G[0]}">${G[1]} →</a></div>
+  <div class="card"><h3>Ma demande est déposée</h3><label class="cgu"><input type="checkbox" ${dm.depose?'checked':''} onchange="${set('depose','this.checked')}"> <span>J'ai déposé ma demande</span></label>
+   ${dm.depose?`<div class="row"><div><label>Date du dépôt</label><input type="date" value="${esc(dm.date||'')}" onchange="${set('date','this.value')}"></div><div><label>Numéro de la demande</label><input value="${esc(dm.num||'')}" onchange="${set('num','this.value')}" placeholder="Ex. : W3…"></div></div>`:''}
+   <p class="small muted">Ne déposez jamais une demande avec des informations fausses ou incomplètes : en cas de doute, faites relire votre dossier par un consultant réglementé (CRCIC) ou un avocat.</p></div>`};
+VIEWS.monsuivi=()=>{const J=store.get('journal',[]),dm=store.get('demande',{});
+  return `<h1>Mon suivi</h1><p class="lead">Notez chaque démarche : date, ce que vous avez fait, la réponse. Utile si IRCC vous pose une question.</p>
+  ${dm.depose?`<div class="note ok">Demande déposée${dm.date?' le '+esc(dm.date):''}${dm.num?' · n° '+esc(dm.num):''}. Suivez-la dans votre compte IRCC.</div>`:''}
+  <div class="card"><h3>Ajouter une démarche</h3><div class="row"><div><label>Date</label><input type="date" id="jD" value="${new Date().toISOString().slice(0,10)}"></div><div><label>Démarche</label><input id="jT" placeholder="Ex. : Test TCF Canada passé"></div></div><label>Résultat ou réponse (facultatif)</label><input id="jR"><div class="btns"><button class="btn red" onclick="pJAdd()">Ajouter</button></div></div>
+  <div class="card"><h3>Journal (${J.length})</h3>${J.length?J.slice().sort((a,b)=>(b.d||'').localeCompare(a.d||'')).map(j=>`<div class="vline"><span class="small muted" style="min-width:86px">${esc(j.d)}</span><span class="vlab"><b>${esc(j.t)}</b>${j.r?'<br><span class="small muted">'+esc(j.r)+'</span>':''}</span><button class="btn sm ghost" onclick="pJDel(${J.indexOf(j)})">Retirer</button></div>`).join(''):'<p class="empty">Aucune démarche notée pour l\'instant.</p>'}</div>
+  <div class="btns"><a class="btn sm ghost" href="#recrutements">Tirages en cours</a><a class="btn sm ghost" href="#candidatures">Mes candidatures</a></div>`};
+function pJAdd(){const t=($('#jT')||{}).value||'';if(!t.trim())return toast('Décrivez la démarche');const J=store.get('journal',[]);J.push({d:$('#jD').value,t:t.trim(),r:($('#jR').value||'').trim()});store.set('journal',J);route()}
+function pJDel(i){const J=store.get('journal',[]);J.splice(i,1);store.set('journal',J);route()}
+
+/* --- accueil, menu, bandeau, garde d'accès --- */
+VIEWS.accueil=()=>mpConnecte()?pParcours():pBienvenue();
+const P_NAV=[['accueil','🏠 Mon parcours'],['moncv','📄 Mon CV'],['emplois','💼 Emplois'],['ressources','🧰 Ressources'],['compte','👤 Compte']];
+const P_SECT={verif:'moncv',importcv:'moncv',cv:'moncv',lettre:'moncv',bilan:'moncv',emplois:'emplois',employeurs:'emplois',candidatures:'emplois',emploi:'emplois',emploimonde:'emplois',possibilites:'accueil',mespreuves:'accueil',mademande:'accueil',monsuivi:'accueil',compte:'compte',premium:'compte',conditions:'compte',admin:'admin'};
+function renderNav(cur){const N=mpAdmin()?[['admin','⚙️ Admin'],...P_NAV]:P_NAV;const s=P_SECT[cur]||(cur==='accueil'?'accueil':'ressources');
+  $('#nav').innerHTML=N.map(([id,t])=>`<a href="#${id}" class="${id===s?'on':''}">${t}</a>`).join('');
+  const on=$('#nav a.on'),nv=$('#nav');if(on&&nv)nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2}
+function pGarde(id){document.body.classList.toggle('anon',!mpConnecte());document.body.classList.toggle('nloc',id==='accueil'||id in P_SECT||id in P_PAGE_ETAPE);if(mpConnecte()||P_PUBLIC.includes(id))return false;location.hash='#accueil';return true}
+function pApres(id){if(!mpConnecte())return;const app=$('#app');if(!app)return;const k=P_PAGE_ETAPE[id];if(k===undefined)return;const E=pEtat();
+  const avant=E.slice(0,k).find(x=>!x.ok);
+  if(avant&&!app.querySelector('.premlock'))app.insertAdjacentHTML('afterbegin',`<div class="note warn pband noprint">Conseil : terminez d'abord l'étape ${avant.i+1} « ${esc(avant.t)} ». <a href="#${avant.page}">Y aller →</a></div>`);
+  const etape=E[k];if(etape&&etape.page===id&&k<6){const nx=E[k+1];app.insertAdjacentHTML('beforeend',`<div class="btns pnext noprint"><a class="btn" href="#accueil">← Mon parcours</a><a class="btn red" href="#${nx.page}">Étape suivante : ${esc(nx.t)} →</a></div>`)}}
+
+/* --- impression : avertissement si le profil est incomplet + étape CV --- */
+const pCvPrint0=cvPrint,pDocWord0=docWord;
+function pCvCheck(){const h=(location.hash||'').slice(1);if(h!=='cv')return true;const v=vScore();
+  if(v.manque&&!confirm('Il manque '+v.manque+' information(s) dans votre profil.\n\nOK : imprimer quand même\nAnnuler : compléter mon profil')){location.hash='#verif';return false}
+  store.set('cvFait',true);return true}
+cvPrint=function(id){if(!id&&!pCvCheck())return;return pCvPrint0(id)};
+docWord=function(nom,id){if(!id&&!pCvCheck())return;return pDocWord0(nom,id)};
+
 /* ---------- COMPTES, PREMIUM ET ADMINISTRATION ---------- */
 const MP_API='https://wgcxqdqnsddwzrtmhdnu.supabase.co/functions/v1/mp-api';
 const MP_PREMIUM={employeurs:'la liste des employeurs qui recrutent à l\'international',cv:'le CV adapté à chaque pays',candidatures:'le suivi de vos candidatures',lettre:'la lettre de présentation'};
@@ -2252,17 +2543,17 @@ async function mpEnvoyer(action,data,ok){
   ok(r);
 }
 const mpV=id=>(document.getElementById(id)||{}).value||'';
-function mpConnexion(){mpEmail=mpV('mpEmail').trim();mpEnvoyer('connexion',{email:mpEmail,mdp:mpV('mpMdp')},r=>{mpEntrer(r);toast('Bienvenue '+(r.profil.nom||'')+' !');location.hash=mpAdmin()?'#admin':'#compte'})}
+function mpConnexion(){mpEmail=mpV('mpEmail').trim();mpEnvoyer('connexion',{email:mpEmail,mdp:mpV('mpMdp')},r=>{mpEntrer(r);toast('Bienvenue '+(r.profil.nom||'')+' !');location.hash=mpAdmin()?'#admin':'#accueil'})}
 function mpInscription(){
   mpEmail=mpV('mpEmail').trim();
   mpEnvoyer('inscrire',{email:mpEmail,cgu:document.getElementById('mpCgu').checked},()=>{mpEcran='code';mpMsg='';route()})
 }
-function mpConfirmer(){mpEnvoyer('confirmer',{email:mpEmail,code:mpV('mpCode').replace(/\s/g,'')},r=>{mpEntrer(r);if(r.sans_mdp){MP.sansMdp=true;store.set('mpCompte',MP);location.hash='#compte';route();return}toast('Adresse confirmée, bienvenue !');location.hash=mpAdmin()?'#admin':'#compte'})}
+function mpConfirmer(){mpEnvoyer('confirmer',{email:mpEmail,code:mpV('mpCode').replace(/\s/g,'')},r=>{mpEntrer(r);if(r.sans_mdp){MP.sansMdp=true;store.set('mpCompte',MP);location.hash='#compte';route();return}toast('Adresse confirmée, bienvenue !');location.hash=mpAdmin()?'#admin':'#accueil'})}
 function mpDefinirMdp(){
   const m=document.getElementById('mpmsg');
   if(mpV('mpMdp1').length<8){m.textContent='Le mot de passe doit faire au moins 8 caractères.';m.style.display='block';return}
   if(mpV('mpMdp1')!==mpV('mpMdp2')){m.textContent='Les deux mots de passe ne sont pas identiques.';m.style.display='block';return}
-  mpEnvoyer('definir_mdp',{mdp:mpV('mpMdp1'),nom:mpV('mpNom')},r=>{MP.profil=r.profil;delete MP.sansMdp;store.set('mpCompte',MP);mpMajEntete();toast('Compte créé, bienvenue !');location.hash=mpAdmin()?'#admin':'#monplan';route()})
+  mpEnvoyer('definir_mdp',{mdp:mpV('mpMdp1'),nom:mpV('mpNom')},r=>{MP.profil=r.profil;delete MP.sansMdp;store.set('mpCompte',MP);mpMajEntete();toast('Compte créé, bienvenue !');location.hash=mpAdmin()?'#admin':'#accueil';route()})
 }
 function mpOubli(){mpEmail=mpV('mpEmail').trim();mpEnvoyer('oubli',{email:mpEmail},()=>{mpEcran='reinit';mpMsg='';route()})}
 function mpReinit(){
