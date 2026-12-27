@@ -2331,8 +2331,8 @@ async function mpAdmReglages(){
   const F=(mpAdm.reglages.formules||[]).map((f,i)=>({id:f.id,nom:mpV('fN'+i),jours:+mpV('fJ'+i),fcfa:+mpV('fF'+i),eur:+mpV('fE'+i),conseille:document.getElementById('fC'+i).checked}));
   const r=await mpApi('admin_reglages',{formules:F,paiement:{numero:mpV('pNum'),nom:mpV('pNom'),reseau:mpV('pRes'),consigne:mpV('pCon')}});
   if(r.ok){mpAdm.reglages=r.reglages;MP.profil.reglages=r.reglages;store.set('mpCompte',MP);toast('Réglages enregistrés.');route()}else toast(r.message||'Erreur.')}
-async function mpAdmEmplois(b){b.disabled=true;b.textContent='Relevé en cours (1 à 2 minutes)…';const r=await mpApi('admin_maj_emplois');b.disabled=false;b.textContent='Mettre à jour maintenant';
-  if(r.ok){toast(r.offres+' offres relevées.');await mpChargerContenu();route()}else toast(r.message||'Erreur.')}
+async function mpAdmEmplois(b){b.disabled=true;b.textContent='Lancement…';const r=await mpApi('admin_maj_emplois');b.disabled=false;b.textContent='Mettre à jour maintenant';
+  if(r.ok){toast(r.lance?(r.message||'Mise à jour lancée : les offres seront à jour dans quelques minutes.'):r.offres+' offres relevées.');if(!r.lance){await mpChargerContenu();route()}}else toast(r.message||'Erreur.')}
 
 /* --- conditions d'utilisation --- */
 VIEWS.conditions=()=>`<h1>Conditions d'utilisation</h1>
