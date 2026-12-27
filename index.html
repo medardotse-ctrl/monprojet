@@ -224,7 +224,7 @@ const LINKS={
 
 /* ================== NAVIGATION ================== */
 const PAGES=[
-  ['accueil','Accueil'],['mesoptions','Mes options',1],['mobfr','Mobilité francophone',1],['importcv','Importer mon CV',1],['employeurs','Employeurs qui recrutent',1],['cv','Mon CV (tous pays)',1],['emploimonde','Emploi à l\'étranger',1],['langues','Tests de langue',1],['france','France pas à pas',1],['provinces','Provinces Canada'],['nouveautes','Nouveautés'],['bourses','Bourses'],['pays','Pays'],['orientation','Orientation Canada'],['programmes','Programmes'],
+  ['accueil','Accueil'],['mesoptions','Mes options',1],['monplan','Mon plan Canada',1],['recrutements','Tirages et recrutements',1],['mobfr','Mobilité francophone',1],['eepas','Entrée express pas à pas',1],['importcv','Importer mon CV',1],['employeurs','Employeurs qui recrutent',1],['cv','Mon CV (tous pays)',1],['emploimonde','Emploi à l\'étranger',1],['langues','Tests de langue',1],['france','France pas à pas',1],['provinces','Provinces Canada'],['nouveautes','Nouveautés'],['bourses','Bourses'],['pays','Pays'],['orientation','Orientation Canada'],['programmes','Programmes'],
   ['demarches','Démarches pas à pas',1],['profil','Ma fiche profil',1],['preuves','Preuves d\'expérience',1],['scg','Simulateur de points',1],['cnp','Mon code CNP',1],['route','Feuille de route'],
   ['carnet','Carnet'],['emploi','Emploi'],['candidatures','Mes candidatures',1],
   ['etudes','Études'],['evenements','Événements'],['guides','Guides'],
@@ -488,6 +488,8 @@ VIEWS.accueil=()=>{
     <p class="small" style="margin-top:6px">Feuille de route : ${p.done}/${p.total} étapes faites (${p.pct} %)</p>
   </div>
   <div class="grid g2" style="margin-bottom:12px">
+    <a class="tile" href="#monplan"><div class="ic">🎯</div><b>Mon plan Canada</b><span>Votre situation, les voies qui vous correspondent et l'ordre pour avancer.</span></a>
+    <a class="tile" href="#recrutements"><div class="ic">📣</div><b>Tirages et recrutements en cours</b><span>Tirages Entrée express en direct d'IRCC, programmes francophones ouverts, tirages des provinces.</span></a>
     <a class="tile" href="#importcv"><div class="ic">📥</div><b>Importer mon CV</b><span>Envoyez votre CV actuel : l'application remplit votre profil et vous dit ce que vous pouvez faire.</span></a>
     <a class="tile" href="#mobfr"><div class="ic">🍁</div><b>Mobilité francophone pas à pas</b><span>Travailler au Canada hors Québec sans EIMT : admissibilité, test de français, employeur, demande.</span></a>
     <a class="tile" href="#mesoptions"><div class="ic">🧭</div><b>Mes options</b><span>Votre profil → les voies possibles dans chaque pays, avec les liens officiels.</span></a>
@@ -1954,6 +1956,7 @@ VIEWS.bilan=()=>{const f=fiche(),xp=sortedXp(),c=cvGet(),a=q2Get();const codes=[
   <div class="card"><h3>Pistes prioritaires</h3><ul class="dots">
    ${frOk?`<li><b>Mobilité francophone (Canada, hors Québec)</b> : ouverte à toutes les nationalités avec un français oral de niveau NCLC 5 et une offre d'emploi.${codes.some(k=>PRIM_AG.includes(k))?' Attention : les métiers d\'agriculture primaire de TEER 4 et 5 sont exclus.':''} <a href="#mobfr">Voir les étapes →</a></li>`:''}
    <li><b>Employeurs qui recrutent à l'international</b>${codes.length?' dans vos codes CNP':''}. <a href="#employeurs">Voir les offres →</a></li>
+   <li><b>Votre plan Canada personnalisé</b> : où vous en êtes et l\'ordre des étapes. <a href="#monplan">Mon plan →</a></li>
    <li><b>Votre CV canadien</b> est prérempli : relisez et ajoutez des réalisations chiffrées. <a href="#cv">Ouvrir mon CV →</a></li>
    <li><b>Tests de langue</b> : un résultat TEF Canada ou TCF Canada est la preuve la plus simple du niveau de français. <a href="#langues">Où passer le test →</a></li>
    <li><b>Toutes vos options par pays</b> (Canada, France, Belgique, Luxembourg…) selon votre âge, vos langues et votre diplôme. <a href="#mesoptions">Mes options →</a></li></ul></div>
@@ -2022,6 +2025,102 @@ function mcAnalyser(){const o=impN(($('#mcOffre')||{}).value||'');if(o.length<40
   const F={};o.split(' ').filter(w=>w.length>3&&!MC_VIDE.has(w)&&!/^\d+$/.test(w)).forEach(w=>F[w]=(F[w]||0)+1);
   const top=Object.entries(F).sort((a,b)=>b[1]-a[1]).slice(0,30);const man=top.filter(([w])=>!cvt.includes(w.slice(0,Math.max(4,w.length-2)))),pres=top.filter(x=>!man.includes(x));
   $('#mcOut').innerHTML=`<p class="small" style="margin-top:10px"><b>Déjà dans votre CV :</b> ${pres.map(([w])=>`<span class="badge ok">${esc(w)}</span>`).join(' ')||'–'}</p><p class="small"><b>Mots de l'offre absents de votre CV :</b> ${man.map(([w])=>`<span class="badge warn">${esc(w)}</span>`).join(' ')||'aucun'}</p><p class="small muted">Ajoutez seulement ceux qui correspondent vraiment à ce que vous savez faire, dans vos tâches ou vos compétences.</p>`}
+
+/* ---------- RECRUTEMENTS ET TIRAGES EN DIRECT, MON PLAN CANADA, ENTRÉE EXPRESS PAS À PAS ---------- */
+const EE_JSON='https://www.canada.ca/content/dam/ircc/documents/json/ee_rounds_123_fr.json';
+let EE=null,EE_ERR='';
+async function eeLoad(force){
+  const c=store.get('eeCache',null);
+  if(!force&&c&&Date.now()-c.t<6*3600e3){EE=c.r;return EE}
+  try{const r=await fetch(EE_JSON,{cache:'no-store'});const j=await r.json();
+    EE=(j.rounds||[]).slice(0,60).map(x=>({n:+x.drawNumber,d:x.drawDate,nom:(x.drawName||'').replace(/\s+/g,' ').trim(),nb:+(String(x.drawSize||'0').replace(/\D/g,'')),crs:+(String(x.drawCRS||'0').replace(/\D/g,''))}));
+    store.set('eeCache',{t:Date.now(),r:EE});EE_ERR=''}
+  catch(e){EE=c?c.r:null;EE_ERR=c?'Hors ligne : derniers tirages enregistrés sur votre appareil.':'Impossible de joindre le site d\'IRCC pour le moment.'}
+  return EE}
+const eeFr=r=>/fran[cç]ais/i.test(r.nom);
+const eeDate=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+function eeMonScore(){const s=store.get('scg',null);if(!s)return null;try{return computeSCG(s)}catch(e){return null}}
+function eeTableau(lim){
+  if(!EE)return `<p class="empty">${EE_ERR||'Chargement des tirages officiels…'}</p>`;
+  return `<div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;border-bottom:1px solid var(--line)"><th style="padding:6px 4px">Date</th><th>Type de tirage</th><th style="text-align:right">Invités</th><th style="text-align:right">Score min.</th></tr>
+   ${EE.slice(0,lim||10).map(r=>`<tr style="border-bottom:1px solid var(--line);${eeFr(r)?'background:rgba(200,16,46,.06);font-weight:600':''}"><td style="padding:7px 4px;white-space:nowrap">${eeDate(r.d)}</td><td>${esc(r.nom)}${eeFr(r)?' 🇫🇷':''}</td><td style="text-align:right">${r.nb.toLocaleString('fr-FR')}</td><td style="text-align:right">${r.crs}</td></tr>`).join('')}</table></div>`}
+function eeResume(){
+  if(!EE||!EE.length)return '';const fr=EE.filter(eeFr),y=new Date().getFullYear()+'';const frY=fr.filter(r=>r.d.startsWith(y));const m=eeMonScore();
+  const dernierFr=fr[0];
+  let moi='';if(m&&dernierFr){const ok=m.frAll7;const ecart=m.total-dernierFr.crs;
+    moi=`<div class="note ${ok&&ecart>=0?'ok':'info'}" style="margin-top:10px"><b>Votre score estimé : ${m.total} points.</b> ${ok?(ecart>=0?`C'est au-dessus du dernier seuil francophone (${dernierFr.crs}) : avec un profil actif, vous auriez été invité.`:`Il vous manque ${-ecart} points par rapport au dernier seuil francophone (${dernierFr.crs}).`):'Pour les tirages francophones, il faut NCLC 7 ou plus dans les 4 compétences en français.'} <a href="#scg">Recalculer</a></div>`}
+  else if(dernierFr)moi=`<div class="note info" style="margin-top:10px">Calculez votre score dans le <a href="#scg">simulateur de points</a> : l'application le comparera aux derniers seuils.</div>`;
+  return `<div class="grid g2" style="margin:10px 0"><div class="card" style="margin:0"><div class="small muted">Dernier tirage francophone</div><b style="font-size:20px">${dernierFr?dernierFr.crs+' points':'–'}</b><div class="small">${dernierFr?eeDate(dernierFr.d)+' · '+dernierFr.nb.toLocaleString('fr-FR')+' invitations':''}</div></div>
+   <div class="card" style="margin:0"><div class="small muted">Tirages francophones en ${y}</div><b style="font-size:20px">${frY.length}</b><div class="small">${frY.reduce((a,r)=>a+r.nb,0).toLocaleString('fr-FR')} invitations${frY.length?' · seuils de '+Math.min(...frY.map(r=>r.crs))+' à '+Math.max(...frY.map(r=>r.crs)):''}</div></div></div>${moi}`}
+
+const PROG_FR=[
+ ['Mobilité francophone','ouvert','Permis de travail sans EIMT pour un emploi hors Québec. Français oral NCLC 5. Ouvert à toutes les nationalités.','#mobfr','Pas à pas'],
+ ['Entrée express – catégorie français','actif','Résidence permanente. NCLC 7 dans les 4 compétences en français + admissibilité à un programme d\'Entrée express. Tirages fréquents (voir ci-dessus).','#eepas','Pas à pas'],
+ ['Nouveau-Brunswick – Initiative stratégique','actif','Deux voies réservées aux francophones (Travailleurs francophones au N.-B., Priorités francophones du N.-B.). Il faut un lien avec la province (offre d\'emploi, séjour ou activité de recrutement selon la voie). Tirages réguliers en 2026.','#provinces','Voir la fiche'],
+ ['Programme pilote des communautés francophones','ouvert','Résidence permanente avec une offre d\'un employeur désigné dans l\'une des 6 communautés : Péninsule acadienne (N.-B.), Sudbury, Timmins et Superior East (Ontario), Saint-Pierre-Jolys (Manitoba), Kelowna (C.-B.).',LINKS.ruralFranco,'Page officielle ↗'],
+ ['Manitoba – communauté francophone','sur invitation','Les candidats de l\'étranger sont surtout invités après une mission de recrutement de la province (souvent lors de Destination Canada).','#provinces','Voir la fiche'],
+ ['Ontario – volet francophone','fermé','L\'ancien volet « Travailleurs qualifiés francophones » est fermé depuis juin 2026. Il reste le volet « Ontario Workforce Priority », qui exige une offre d\'emploi d\'un employeur ontarien.','#provinces','Voir la fiche'],
+ ['Destination Canada Forum Mobilité','annuel','Le grand salon de recrutement francophone du gouvernement (en ligne, en Afrique et à Paris). Gratuit, sur inscription. Les dates de la prochaine édition sont annoncées sur la page officielle.',LINKS.dcfm,'Dates et inscription ↗']];
+VIEWS.recrutements=()=>{setTimeout(async()=>{if(!EE||!store.get('eeCache',null)||Date.now()-store.get('eeCache',{t:0}).t>6*3600e3){await eeLoad();if(location.hash.replace('#','').startsWith('recrutements'))route()}},0);
+  const nbJobs=(typeof jobList==='function'&&mpPrem())?jobList().length:0;const c=store.get('eeCache',null);
+  return `<h1>Recrutements et tirages en cours</h1><p class="lead">Ce qui se passe en ce moment pour immigrer au Canada : les tirages officiels, les programmes ouverts aux francophones et les recrutements. Les tirages Entrée express arrivent en direct du site d'IRCC.</p>
+  <div class="card"><h3>Tirages Entrée express (en direct d'IRCC)</h3>${eeResume()}${eeTableau(12)}
+   <p class="small muted" style="margin-top:8px">${c?'Mis à jour le '+new Date(c.t).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' · ':''}Les lignes en rouge sont les tirages réservés aux francophones. ${EE_ERR?esc(EE_ERR):''}</p>
+   <div class="btns"><button class="btn sm ghost" onclick="eeLoad(true).then(route)">Actualiser</button><a class="btn sm ghost" href="${LINKS.rounds}" target="_blank" rel="noopener">Page officielle ↗</a><a class="btn sm" href="#scg">Calculer mon score</a></div></div>
+  <div class="card"><h3>Programmes pour francophones : où en est-on ?</h3>
+   ${PROG_FR.map(([n,st,t,u,l])=>`<div class="cvblk"><b>${n}</b> <span class="badge ${st==='fermé'?'warn':st==='sur invitation'||st==='annuel'?'':'ok'}">${st}</span><p class="small" style="margin:6px 0">${t}</p><a class="btn sm ghost" href="${u}"${u.startsWith('http')?' target="_blank" rel="noopener"':''}>${l}</a></div>`).join('')}
+   <p class="small muted">Vérifié le 27 décembre 2026 sur les sites officiels (IRCC, provinces).</p></div>
+  <div class="card"><h3>Tirages des provinces</h3><p class="small muted">Chaque province publie ses tirages sur son propre site. Voici la page officielle de chacune.</p>
+   ${PROVS.filter(p=>p.maj).map(p=>`<p style="margin:8px 0"><b>${p.n}</b>${p.fr?' <span class="badge red">francophones</span>':''}<br><a class="small" href="${p.maj}" target="_blank" rel="noopener">Derniers tirages et avis ↗</a></p>`).join('')}</div>
+  <div class="card"><h3>Employeurs qui recrutent</h3><p class="small">${nbJobs?nbJobs+' offres ouvertes aux candidats étrangers en ce moment, mises à jour chaque lundi.':'Plus de 200 offres ouvertes aux candidats étrangers, mises à jour chaque lundi.'}</p><div class="btns"><a class="btn sm" href="#employeurs">Voir les offres</a><a class="btn sm ghost" href="#evenements">Salons et événements</a></div></div>`};
+
+/* --- conjoint : permis de travail ouvert --- */
+function pcoOk(code){if(!code)return null;const t=+code[1];if(t<=1)return 'oui';if(t<=3&&/^(82|83|32|33|72|73)/.test(code))return 'oui';if(t<=3)return 'verifier';return 'non'}
+
+/* --- mon plan Canada --- */
+VIEWS.monplan=()=>{setTimeout(async()=>{if(!EE){await eeLoad();if(location.hash==='#monplan')route()}},0);
+  const f=fiche(),xp=sortedXp(),a=q2Get(),m=eeMonScore();const codes=[...new Set(xp.map(x=>x.cnp).filter(Boolean).concat(f.cnp?[f.cnp]:[]))].slice(0,4);
+  const ans=xp.reduce((s,x)=>{if(!x.deb)return s;const d=x.deb.split('-').map(Number),e=x.fin?x.fin.split('-').map(Number):[new Date().getFullYear(),new Date().getMonth()+1];return s+Math.max(0,(e[0]-d[0])*12+(e[1]-d[1])+1)},0)/12;
+  const qual=xp.filter(x=>x.cnp&&+x.cnp[1]<=3);const fr=a.fr||'';const marie=/mari|union|conjoint/i.test(f.etat||'');const enf=+(f.enfants||0);
+  const dfr=EE&&EE.find(eeFr);
+  if(!xp.length&&!f.nom)return `<h1>Mon plan Canada</h1><div class="note info">Votre profil est vide. Importez votre CV ou remplissez votre fiche : l'application construira votre plan.</div><div class="btns"><a class="btn red" href="#importcv">📥 Importer mon CV</a><a class="btn ghost" href="#profil">Ma fiche profil</a></div>`;
+  const ligne=(ok,t)=>`<li>${ok===true?'✅':ok===false?'⚠️':'⏳'} ${t}</li>`;
+  return `<h1>Mon plan Canada</h1><p class="lead">Votre situation, les voies qui vous correspondent et l'ordre dans lequel avancer.${fullName()?' Profil : '+esc(fullName())+'.':''}</p>
+  <div class="card"><h3>Où vous en êtes</h3><ul class="dots" style="list-style:none;padding-left:0">
+   ${ligne(codes.length?true:false,codes.length?'Métier(s) : '+codes.map(k=>`<b>${k}</b> ${esc(cnpTitle(k)||'')} (TEER ${k[1]})`).join(' ; '):'Aucun code CNP : <a href="#cnp">trouver mon code</a>')}
+   ${ligne(qual.length?(ans>=1):false,`Expérience : environ <b>${Math.round(ans*10)/10} an(s)</b>${qual.length?' dont des postes qualifiés (TEER 0 à 3)':''}. Entrée express demande au moins 1 an continu à temps plein dans un poste TEER 0 à 3 au cours des 10 dernières années.`)}
+   ${ligne(f.testfr?true:fr==='faible'?false:null,'Français : '+(f.testfr?'résultat de test : '+esc(f.testfr):({fort:'très bon',moyen:'moyen',faible:'faible'}[fr]||'non renseigné')+' (sans test officiel pour l\'instant)')+' — il faut un résultat officiel (TEF Canada ou TCF Canada) : NCLC 5 à l\'oral pour la Mobilité francophone, NCLC 7 partout pour les tirages francophones.')}
+   ${ligne(f.ede?true:null,f.ede?'Évaluation des diplômes (EDE) : '+esc(f.ede):'Évaluation des diplômes (EDE) à faire pour Entrée express. Seuls les diplômes obtenus comptent : un diplôme non terminé ne peut pas être évalué.')}
+   ${ligne(m?true:null,m?`Score Entrée express estimé : <b>${m.total}</b>${dfr?' (dernier tirage francophone : '+dfr.crs+')':''}`:'Score Entrée express : <a href="#scg">à calculer</a>')}
+  </ul></div>
+  ${marie||enf?`<div class="card"><h3>Votre famille</h3><p class="small">${marie?'Votre conjoint(e) peut demander un <b>permis de travail ouvert</b> si votre propre permis dure au moins 16 mois et si votre emploi au Canada est en TEER 0 ou 1, ou dans certains métiers TEER 2 ou 3 de la liste officielle (agriculture et ressources naturelles, santé, métiers, construction…).':''}${codes.length&&marie?'<br>'+codes.map(k=>{const o=pcoOk(k);return `<b>${k}</b> : ${o==='oui'?'✅ fait partie des métiers admissibles':o==='verifier'?'⚠️ à vérifier sur la liste officielle':'❌ pas admissible (TEER 4 ou 5)'}`}).join('<br>'):''}${enf?`<br>Vos enfants peuvent vous accompagner et aller à l'école publique pendant votre permis de travail.`:''}</p><a class="btn sm ghost" href="https://www.canada.ca/fr/immigration-refugies-citoyennete/services/travailler-canada/instructions-speciales/epoux-enfant-charge/admissibilite.html" target="_blank" rel="noopener">Liste officielle des métiers ↗</a></div>`:''}
+  <div class="card"><h3>Vos voies, dans l'ordre</h3><ol style="padding-left:20px">
+   <li style="margin-bottom:10px"><b>Passer le TEF Canada ou le TCF Canada</b> (les 4 épreuves). C'est la clé de toutes les voies francophones. Visez NCLC 7 ou plus partout. Un test d'anglais en plus (IELTS General, CELPIP ou PTE Core) ajoute jusqu'à 50 points bonus avec le français. <a href="#langues">Où passer le test</a></li>
+   <li style="margin-bottom:10px"><b>Faire évaluer votre diplôme</b> (EDE, par exemple WES) : obligatoire pour Entrée express depuis l'étranger. <a href="${LINKS.eca}" target="_blank" rel="noopener">Organismes désignés ↗</a></li>
+   <li style="margin-bottom:10px"><b>Chercher un emploi hors Québec en parallèle</b> pour la Mobilité francophone : c'est la voie la plus rapide pour partir${codes.length?' (filtrez les offres sur vos codes '+codes.join(', ')+')':''}. <a href="#employeurs">Offres</a> · <a href="#mobfr">Les étapes</a></li>
+   <li style="margin-bottom:10px"><b>Créer votre profil Entrée express</b> dès que vous avez le test et l'EDE, pour être dans les tirages francophones. <a href="#eepas">Pas à pas</a></li>
+   <li style="margin-bottom:10px"><b>Viser une nomination provinciale</b> (+600 points) : Nouveau-Brunswick (Initiative stratégique), Manitoba, programme pilote des communautés francophones. <a href="#recrutements">Programmes ouverts</a></li>
+   <li><b>Participer à Destination Canada Forum Mobilité</b> pour rencontrer employeurs et provinces. <a href="${LINKS.dcfm}" target="_blank" rel="noopener">Dates ↗</a></li></ol></div>
+  <div class="btns"><a class="btn" href="#recrutements">Tirages et recrutements en cours</a><a class="btn ghost" href="#profil">Compléter ma fiche</a></div>
+  <p class="small muted">Ce plan est une aide : il ne remplace pas la vérification sur les pages officielles d'IRCC.</p>`};
+
+/* --- Entrée express pas à pas --- */
+const EE_ET=[
+ ['Vérifier votre admissibilité',`Le plus courant depuis l'étranger est le <b>Programme des travailleurs qualifiés (fédéral)</b> : au moins <b>1 an d'expérience continue à temps plein</b> (ou l'équivalent à temps partiel) dans un métier TEER 0, 1, 2 ou 3 au cours des 10 dernières années, un test de langue (NCLC 7 dans les 4 compétences), un diplôme avec son évaluation (EDE), 67 points sur 100 à la grille de sélection et des fonds suffisants pour s'installer (montant selon la taille de la famille).`,[[LINKS.fsw,'Conditions officielles ↗'],['#cnp','Mon code CNP']]],
+ ['Passer vos tests de langue',`Français : <b>TEF Canada</b> ou <b>TCF Canada</b>. Anglais : IELTS General Training, CELPIP General ou PTE Core. Les résultats sont valables 2 ans. Avec NCLC 7 partout en français, vous entrez dans les tirages francophones ; l'anglais en plus augmente le bonus.`,[['#langues','Centres et entraînement'],[LINKS.lang,'Tests acceptés ↗']]],
+ ['Faire évaluer votre diplôme (EDE)',`Choisissez un organisme désigné (WES, IQAS, ICAS, CES, ICES…). Il faut le diplôme obtenu et les relevés de notes ; certains organismes demandent un envoi direct par l'université. Comptez plusieurs semaines.`,[[LINKS.eca,'Organismes désignés ↗']]],
+ ['Calculer votre score',`Le score du Système de classement global (SCG) dépend de l'âge, des études, des langues, de l'expérience et de votre conjoint(e). Les règles ont changé le 3 novembre 2026 : de nouveaux points pour l'expérience canadienne et pour une offre d'emploi dans une profession à salaire élevé, sans EIMT.`,[['#scg','Simulateur de points']]],
+ ['Créer votre profil',`Dans votre compte IRCC : « Entrée express ». Remplissez avec vos résultats de test, votre EDE et vos expériences (codes CNP). Le profil reste dans le bassin 12 mois au maximum. Gardez-le à jour (nouveau test, nouvelle expérience).`,[[LINKS.ee,'Entrée express ↗'],['#profil','Ma fiche profil']]],
+ ['Attendre une invitation',`IRCC fait des tirages : généraux, par programme ou par catégorie. Pour les francophones, la catégorie « Compétence linguistique en français » invite souvent avec un score plus bas.`,[['#recrutements','Derniers tirages en direct']]],
+ ['Augmenter vos chances',`Une nomination provinciale ajoute 600 points (Nouveau-Brunswick, Manitoba…). Un meilleur score en anglais, un deuxième diplôme ou une offre d'emploi admissible font aussi gagner des points.`,[['#provinces','Provinces'],['#recrutements','Programmes francophones']]],
+ ['Après l\'invitation : 60 jours',`Vous avez 60 jours pour déposer la demande complète : certificats de police de chaque pays où vous avez vécu 6 mois ou plus depuis vos 18 ans, examen médical chez un médecin désigné, lettres d'employeurs détaillées, preuve de fonds, documents d'état civil, puis paiement des frais.`,[[LINKS.refLetter,'Documents d\'appui ↗'],['#preuves','Mes preuves d\'expérience'],['https://ircc.canada.ca/francais/information/frais/frais.asp','Frais officiels ↗']]],
+ ['Biométrie, décision et arrivée',`Donnez vos empreintes si on vous le demande, suivez le dossier dans votre compte. Si la demande est acceptée, vous recevez la confirmation de résidence permanente : vous devenez résident permanent à votre arrivée au Canada.`,[['#guides','Guides d\'installation']]]];
+VIEWS.eepas=()=>{const st=store.get('eepas',{});const fait=EE_ET.filter((_,i)=>st[i]).length;
+  return `<h1>Entrée express pas à pas</h1><p class="lead">La voie principale vers la résidence permanente au Canada pour les travailleurs qualifiés. Cochez chaque étape faite.</p>
+  <div class="hero" style="padding:14px 16px"><b>${fait} étape${fait>1?'s':''} sur ${EE_ET.length}</b><div class="bar" style="margin-top:8px"><i style="width:${Math.round(fait/EE_ET.length*100)}%"></i></div></div>
+  ${EE_ET.map(([ti,tx,L],i)=>`<div class="card ${st[i]?'fait':''}"><label class="cgu" style="margin:0;font-size:16px;font-weight:700"><input type="checkbox" ${st[i]?'checked':''} onchange="eeEt(${i},this.checked)"> <span>${i+1}. ${ti}</span></label><p class="small" style="margin:8px 0 0">${tx}</p><div class="btns">${L.map(([u,l])=>`<a class="btn sm ghost" href="${u}"${u.startsWith('http')?' target="_blank" rel="noopener"':''}>${l}</a>`).join('')}</div></div>`).join('')}
+  <p class="small muted">Sources : pages officielles d'IRCC (vérifiées le 27 décembre 2026). Vérifiez toujours le site officiel avant une démarche.</p>`};
+function eeEt(i,v){const s=store.get('eepas',{});s[i]=v;store.set('eepas',s);route()}
 
 /* ---------- COMPTES, PREMIUM ET ADMINISTRATION ---------- */
 const MP_API='https://wgcxqdqnsddwzrtmhdnu.supabase.co/functions/v1/mp-api';
