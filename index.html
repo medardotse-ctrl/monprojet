@@ -125,7 +125,7 @@ footer{max-width:1000px;margin:0 auto;padding:0 16px 40px;color:var(--muted);fon
 @media(max-width:640px){.cvpaper{padding:.45in .4in;font-size:10.5pt}.cvpaper .row2{grid-template-columns:.95in 1fr}}
 @media print{header.top,nav.tabs,.btns,.btn,.noprint{display:none!important}body{background:#fff}.cvpaper{box-shadow:none;border:0;margin:0;max-width:none;padding:0}}
 #printZone{display:none}
-@media print{body.printcv>*:not(#printZone){display:none!important}body.printcv #printZone{display:block!important}body.printcv #printZone .p2{border-top:0;margin-top:0;padding-top:0;break-before:page;page-break-before:always}body.printcv #printZone .cvpaper{box-shadow:none;border:0;margin:0;max-width:none;padding:0}body.printcv #printZone .row2{grid-template-columns:1.35in 1fr;column-gap:8px}@page{size:8.5in 11in;margin:0.8in 1in 0.7in}}
+@media print{body.printcv>*:not(#printZone){display:none!important}body.printcv #printZone{display:block!important}body.printcv #printZone .p2{border-top:0;margin-top:0;padding-top:0;break-before:page;page-break-before:always}body.printcv #printZone .cvpaper{box-shadow:none;border:0;margin:0;max-width:none;padding:0}body.printcv #printZone .row2{grid-template-columns:1.35in 1fr;column-gap:8px;break-inside:avoid;break-after:avoid}body.printcv #printZone .h{break-after:avoid}body.printcv #printZone li{break-inside:avoid}@page{size:8.5in 11in;margin:0.8in 1in 0.7in}}
 .card.fait{border-color:var(--ok)}.card.fait h3,.card.fait label span{color:var(--ok)}
 .topact{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
 .comptebtn{font:inherit;font-weight:600;font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid #cfd3da;background:#fff;color:var(--ink);text-decoration:none;white-space:nowrap}
@@ -887,7 +887,6 @@ function cvRender(){if((cvGet().pays||'ca')!=='ca')return cvRenderIntl();const c
   if(L(c.comp).length)h+=`<p><b>Compétences :</b> ${L(c.comp).map(e).join(' ; ')}</p>`;
   if(xp.length)h+=`<p class="h">EXPÉRIENCES DE TRAVAIL</p>${xp.map(x=>`<div class="row2"><span>${e(yr(x))}</span><span><b>${e(x.poste)}</b><br>${e([x.emp,x.pays].filter(Boolean).join(', '))}</span></div>${L(x.taches).length?`<ul>${L(x.taches).map(t=>`<li>${e(t)}</li>`).join('')}</ul>`:''}`).join('')}`;
  }
- h+=`<p class="p2">Curriculum vitae – ${e(c.nom)}<br><span style="font-weight:normal">- page 2 -</span></p>`;
  if(fo.length)h+=`<p class="h">Formation</p>${fo.map(x=>`<div class="row2"><span>${e(x.annees)}</span><span><b>${e(x.diplome)}</b><br>${e([x.etab,x.lieu].filter(Boolean).join(', '))}</span></div>`).join('')}`;
  if(pe.length)h+=`<p class="h">Perfectionnement</p>${pe.map(x=>`<div class="row2"><span>${e(x.annees)}</span><span><b>${e(x.titre)}</b><br>${e(x.etab)}</span></div>`).join('')}`;
  if(be.length)h+=`<p class="h">Activités bénévoles</p>${be.map(x=>`<div class="row2"><span>${e(x.annees)}</span><span>${e(x.texte)}</span></div>`).join('')}`;
@@ -896,7 +895,7 @@ function cvRender(){if((cvGet().pays||'ca')!=='ca')return cvRenderIntl();const c
  $('#cvOut').innerHTML=`<h2 class="noprint">Votre CV</h2>${warn.length?`<div class="note warn noprint">${warn.join('<br>')}</div>`:''}
  <div class="cvpaper" id="cvPaper">${h}</div>
  <div class="btns noprint"><button class="btn" onclick="cvWord()">Télécharger en Word</button><button class="btn ghost" onclick="cvPrint()">Imprimer / PDF</button><button class="btn ghost" onclick="cvCopy()">Copier le texte</button></div>
- <p class="small muted noprint">La ligne « page 2 » indique où commence la 2e page. Relisez tout : chaque information doit être vraie et identique à vos attestations.</p>`;
+ <p class="small muted noprint">Le texte passe tout seul à la page 2 quand la première est pleine, sans espace vide. Relisez tout : chaque information doit être vraie et identique à vos attestations.</p>`;
  $('#cvOut').scrollIntoView({behavior:'smooth'})}
 function cvWord(){const el=$('#cvPaper');if(!el)return;const c=cvGet();
  const css=(c.pays&&c.pays!=='ca'?"body{font-family:Calibri,Arial,sans-serif;font-size:10.5pt}.nm2{font-size:18pt;font-weight:bold}.ti{font-size:12pt;color:#1f4e79}.co{font-size:9.5pt}.h1{font-size:16pt;font-weight:bold}.h2{font-weight:bold;color:#1f4e79;border-bottom:1px solid #1f4e79;margin:10pt 0 4pt;text-transform:uppercase}td{vertical-align:top}td.d{width:1.35in}":"")+"body{font-family:'Myriad Pro',Calibri,Arial,sans-serif;font-size:12pt}p{margin:0}.c{text-align:center}.nm{font-size:14pt}.h{font-weight:bold;margin:14pt 0 6pt}.p2{text-align:center;font-weight:bold;page-break-before:always}ul{margin:0}table{border-collapse:collapse}";
