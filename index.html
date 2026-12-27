@@ -233,10 +233,12 @@ const PAGES=[
 function renderNav(cur){
   const PG=mpAdmin()?[['admin','⚙️ Admin'],...PAGES]:PAGES;
   $('#nav').innerHTML=PG.map(([id,t,s])=>`<a href="#${id}" class="${id===cur?'on':''}">${t}${s?' <span class="star">★</span>':''}</a>`).join('');
-  const on=$('#nav a.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
+  const on=$('#nav a.on'),nv=$('#nav');if(on&&nv)nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2; // sans faire bouger la page
 }
+let routeDernier=null;
 function route(){
   const id=(location.hash||'#accueil').slice(1).split('?')[0];
+  const meme=id===routeDernier,posY=window.scrollY,ouverts=meme?[...document.querySelectorAll('#app details')].map(d=>d.open):[];
   try{if(MP&&MP.sansMdp&&id!=='compte'&&id!=='conditions'){location.hash='#compte';return}}catch(e){}
   const fn=VIEWS[id]||VIEWS.accueil;
   renderNav(VIEWS[id]?id:'accueil');
@@ -246,7 +248,9 @@ function route(){
   else if(id==='employeurs'&&!mpContenuOk){$('#app').innerHTML='<h1>Employeurs qui recrutent</h1><p class="muted">Chargement de la liste…</p>';mpChargerContenu().then(()=>{if((location.hash||'').startsWith('#employeurs'))route()});return}
   else $('#app').innerHTML=fn();
   if(!lock&&AFTER[id])AFTER[id]();
-  window.scrollTo(0,0);
+  if(meme){document.querySelectorAll('#app details').forEach((d,i)=>{if(ouverts[i])d.open=true});window.scrollTo(0,posY)} // même page : on reste où l'on était
+  else window.scrollTo(0,0);
+  routeDernier=id;
 }
 window.addEventListener('hashchange',route);
 
